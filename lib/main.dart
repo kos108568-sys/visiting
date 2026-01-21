@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'constants/app_colors.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
 import 'screens/home_screen.dart';
 
 void main() {
@@ -26,6 +28,8 @@ class MyApp extends StatelessWidget {
       home: const AuthWrapper(),
       routes: {
         '/onboarding': (context) => const OnboardingScreen(),
+        '/login': (context) => const LoginScreen(),
+        '/register': (context) => const RegisterScreen(),
         '/home': (context) => const HomeScreen(),
       },
     );
@@ -52,7 +56,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
     
     if (mounted) {
       Navigator.of(context).pushReplacementNamed(
-        onboardingCompleted ? '/home' : '/onboarding',
+        onboardingCompleted ? '/login' : '/onboarding',
       );
     }
   }
