@@ -1,0 +1,845 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../constants/app_colors.dart';
+import '../services/group_service.dart';
+import '../models/group.dart';
+import '../screens/attendance_screen.dart';
+import '../screens/add_group_screen.dart';
+import '../widgets/bottom_navigation.dart';
+
+class GroupsScreen extends StatefulWidget {
+  const GroupsScreen({super.key});
+
+  @override
+  State<GroupsScreen> createState() => _GroupsScreenState();
+}
+
+class _GroupsScreenState extends State<GroupsScreen> {
+  final User? _user = FirebaseAuth.instance.currentUser;
+  final GroupService _groupService = GroupService();
+  int _selectedIndex = 1;
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Основной контент
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeader(),
+                    const SizedBox(height: 24),
+                    _buildAddGroupButton(),
+                    const SizedBox(height: 24),
+                    _buildGroupsList(),
+                    const SizedBox(height: 90), // Отступ для bottom nav
+                  ],
+                ),
+              ),
+            ),
+            // Bottom Navigation
+            BottomNavigation(
+              selectedIndex: _selectedIndex,
+              onTap: _onNavTap,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Добрый день, ${_user?.displayName?.split(' ').first ?? 'Куратор'}',
+                style: GoogleFonts.inter(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.foreground,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Мои группы',
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  color: AppColors.mutedForeground,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.border, width: 2),
+            color: AppColors.input,
+          ),
+          child: Icon(
+            Icons.person,
+            color: AppColors.mutedForeground,
+            size: 24,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAddGroupButton() {
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => const AddGroupScreen(),
+          ),
+        );
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: BorderRadius.circular(AppColors.radiusLg),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.add_circle_outline,
+              color: AppColors.primaryForeground,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
+            Text(
+              'Добавить новую группу',
+              style: GoogleFonts.inter(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primaryForeground,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGroupsList() {
+    return StreamBuilder<List<Group>>(
+      stream: _groupService.getCuratorGroups(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(32),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(AppColors.radiusMd),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: 48,
+                  color: AppColors.destructive,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Ошибка загрузки групп',
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    color: AppColors.mutedForeground,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          );
+        }
+
+        final groups = snapshot.data ?? [];
+
+        if (groups.isEmpty) {
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(32),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(AppColors.radiusMd),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.group_outlined,
+                  size: 48,
+                  color: AppColors.mutedForeground,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Пока нет групп',
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    color: AppColors.mutedForeground,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Нажмите на кнопку выше, чтобы создать первую группу',
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    color: AppColors.mutedForeground,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Column(
+          children: groups.map((group) => _buildGroupCard(group)).toList(),
+        );
+      },
+    );
+  }
+
+  Widget _buildGroupCard(Group group) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.primary.withOpacity(0.05),
+            AppColors.primary.withOpacity(0.02),
+          ],
+        ),
+        border: Border.all(color: AppColors.border.withOpacity(0.5)),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.card.withOpacity(0.3),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => AttendanceScreen(group: group),
+              ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [AppColors.primary, AppColors.primary.withOpacity(0.7)],
+                                  ),
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.primary.withOpacity(0.3),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  Icons.groups,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      group.name,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.foreground,
+                                        letterSpacing: -0.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      group.description,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 14,
+                                        color: AppColors.mutedForeground,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuButton<String>(
+                      icon: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [AppColors.secondary, AppColors.secondary.withOpacity(0.7)],
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.secondary.withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          Icons.more_vert,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                      color: AppColors.card,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      elevation: 8,
+                      onSelected: (value) {
+                        switch (value) {
+                          case 'edit':
+                            _showEditGroupDialog(group);
+                            break;
+                          case 'delete':
+                            _showDeleteGroupDialog(group);
+                            break;
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Row(
+                            children: [
+                              Icon(Icons.edit, color: AppColors.primary, size: 20),
+                              const SizedBox(width: 12),
+                              Text(
+                                'Редактировать',
+                                style: GoogleFonts.inter(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              Icon(Icons.delete, color: AppColors.destructive, size: 20),
+                              const SizedBox(width: 12),
+                              Text(
+                                'Удалить',
+                                style: GoogleFonts.inter(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.destructive,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    _buildModernStatItem(
+                      icon: Icons.people,
+                      label: 'Студенты',
+                      value: group.studentCount.toString(),
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 24),
+                    _buildModernStatItem(
+                      icon: Icons.calendar_today,
+                      label: 'Создана',
+                      value: _formatDate(group.createdAt),
+                      color: AppColors.secondary,
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [AppColors.primary, AppColors.primary.withOpacity(0.8)],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.primary.withOpacity(0.3),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.assessment,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Посещаемость',
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildModernStatItem({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          icon,
+          color: color,
+          size: 20,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: GoogleFonts.inter(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: AppColors.foreground,
+          ),
+        ),
+        Text(
+          label,
+          style: GoogleFonts.inter(
+            fontSize: 12,
+            color: AppColors.mutedForeground,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day}.${date.month}.${date.year}';
+  }
+
+  void _showEditGroupDialog(Group group) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => AddGroupScreen(group: group),
+      ),
+    );
+  }
+
+  void _showDeleteGroupDialog(Group group) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Удалить группу',
+          style: GoogleFonts.inter(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Text(
+          'Вы уверены, что хотите удалить группу "${group.name}"? Это действие нельзя отменить.',
+          style: GoogleFonts.inter(
+            fontSize: 14,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'Отмена',
+              style: GoogleFonts.inter(
+                color: AppColors.mutedForeground,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.of(context).pop();
+              try {
+                await _groupService.deleteGroup(group.id);
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Группа "${group.name}" удалена'),
+                      backgroundColor: AppColors.success,
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Ошибка удаления группы: ${e.toString()}'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.destructive,
+              foregroundColor: AppColors.destructiveForeground,
+            ),
+            child: Text(
+              'Удалить',
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _onNavTap(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+    
+    // TODO: Navigate to respective screens
+    switch (index) {
+      case 0: // Главная
+        Navigator.of(context).pushReplacementNamed('/home');
+        break;
+      case 1: // Группы
+        // Already on groups
+        break;
+      case 2: // Отчеты
+        Navigator.of(context).pushReplacementNamed('/reports');
+        break;
+      case 3: // Профиль
+        Navigator.of(context).pushReplacementNamed('/profile');
+        break;
+    }
+  }
+}
+
+class AddGroupDialog extends StatefulWidget {
+  final String? initialName;
+  final String? initialDescription;
+  final String? initialDepartment;
+  final bool isEditing;
+  final Function(String name, String description, String department) onSave;
+
+  const AddGroupDialog({
+    super.key,
+    this.initialName,
+    this.initialDescription,
+    this.initialDepartment,
+    this.isEditing = false,
+    required this.onSave,
+  });
+
+  @override
+  State<AddGroupDialog> createState() => _AddGroupDialogState();
+}
+
+class _AddGroupDialogState extends State<AddGroupDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _departmentController = TextEditingController();
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController.text = widget.initialName ?? '';
+    _descriptionController.text = widget.initialDescription ?? '';
+    _departmentController.text = widget.initialDepartment ?? '';
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    _departmentController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        widget.isEditing ? 'Редактировать группу' : 'Новая группа',
+        style: GoogleFonts.inter(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: _nameController,
+              decoration: InputDecoration(
+                labelText: 'Название группы',
+                hintText: 'ИС-302',
+                filled: true,
+                fillColor: AppColors.input,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                  borderSide: BorderSide(color: AppColors.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                  borderSide: BorderSide(color: AppColors.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                  borderSide: BorderSide(color: AppColors.primary),
+                ),
+                labelStyle: GoogleFonts.inter(
+                  color: AppColors.mutedForeground,
+                  fontSize: 14,
+                ),
+                hintStyle: GoogleFonts.inter(
+                  color: AppColors.muted,
+                  fontSize: 14,
+                ),
+              ),
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                color: AppColors.foreground,
+              ),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Пожалуйста, введите название группы';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _descriptionController,
+              decoration: InputDecoration(
+                labelText: 'Описание',
+                hintText: 'Группа по разработке мобильных приложений',
+                filled: true,
+                fillColor: AppColors.input,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                  borderSide: BorderSide(color: AppColors.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                  borderSide: BorderSide(color: AppColors.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                  borderSide: BorderSide(color: AppColors.primary),
+                ),
+                labelStyle: GoogleFonts.inter(
+                  color: AppColors.mutedForeground,
+                  fontSize: 14,
+                ),
+                hintStyle: GoogleFonts.inter(
+                  color: AppColors.muted,
+                  fontSize: 14,
+                ),
+              ),
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                color: AppColors.foreground,
+              ),
+              maxLines: 3,
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Пожалуйста, введите описание';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _departmentController,
+              decoration: InputDecoration(
+                labelText: 'Отделение',
+                hintText: 'Информационные технологии',
+                filled: true,
+                fillColor: AppColors.input,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                  borderSide: BorderSide(color: AppColors.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                  borderSide: BorderSide(color: AppColors.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                  borderSide: BorderSide(color: AppColors.primary),
+                ),
+                labelStyle: GoogleFonts.inter(
+                  color: AppColors.mutedForeground,
+                  fontSize: 14,
+                ),
+                hintStyle: GoogleFonts.inter(
+                  color: AppColors.muted,
+                  fontSize: 14,
+                ),
+              ),
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                color: AppColors.foreground,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+          child: Text(
+            'Отмена',
+            style: GoogleFonts.inter(
+              color: AppColors.mutedForeground,
+            ),
+          ),
+        ),
+        ElevatedButton(
+          onPressed: _isLoading ? null : _saveGroup,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.primaryForeground,
+          ),
+          child: _isLoading
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                )
+              : Text(
+                  widget.isEditing ? 'Сохранить' : 'Создать',
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _saveGroup() async {
+    if (_formKey.currentState?.validate() ?? false) {
+      setState(() {
+        _isLoading = true;
+      });
+
+      try {
+        await widget.onSave(
+          _nameController.text,
+          _descriptionController.text,
+          _departmentController.text,
+        );
+        if (mounted) {
+          Navigator.of(context).pop();
+        }
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
+      }
+    }
+  }
+}

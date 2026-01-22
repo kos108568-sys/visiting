@@ -1,53 +1,38 @@
 import 'package:flutter/material.dart';
-import '../constants/app_colors.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'curator_dashboard_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        title: Text(
-          'Главная',
-          style: TextStyle(
-            color: AppColors.foreground,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-      body: const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.check_circle,
-              size: 80,
-              color: AppColors.success,
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(),
             ),
-            SizedBox(height: 16),
-            Text(
-              'Онбординг завершен!',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w600,
-                color: AppColors.foreground,
-              ),
+          );
+        }
+
+        if (snapshot.hasData) {
+          // Пользователь авторизован - показываем дашборд куратора
+          return const CuratorDashboardScreen();
+        } else {
+          // Пользователь не авторизован - перенаправляем на вход
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            Navigator.of(context).pushReplacementNamed('/login');
+          });
+          return const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(),
             ),
-            SizedBox(height: 8),
-            Text(
-              'Добро пожаловать в приложение',
-              style: TextStyle(
-                fontSize: 16,
-                color: AppColors.mutedForeground,
-              ),
-            ),
-          ],
-        ),
-      ),
+          );
+        }
+      },
     );
   }
 }

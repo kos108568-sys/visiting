@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../constants/app_colors.dart';
+
+class BottomNavigation extends StatelessWidget {
+  final int selectedIndex;
+  final Function(int) onTap;
+
+  const BottomNavigation({
+    super.key,
+    required this.selectedIndex,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 64,
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        border: Border(
+          top: BorderSide(color: AppColors.border),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _NavItem(
+            icon: Icons.dashboard_outlined,
+            label: 'Главная',
+            index: 0,
+            selectedIndex: selectedIndex,
+            onTap: onTap,
+          ),
+          _NavItem(
+            icon: Icons.group_outlined,
+            label: 'Группы',
+            index: 1,
+            selectedIndex: selectedIndex,
+            onTap: onTap,
+          ),
+          _NavItem(
+            icon: Icons.bar_chart_outlined,
+            label: 'Отчеты',
+            index: 2,
+            selectedIndex: selectedIndex,
+            onTap: onTap,
+          ),
+          _NavItem(
+            icon: Icons.person_outline,
+            label: 'Профиль',
+            index: 3,
+            selectedIndex: selectedIndex,
+            onTap: onTap,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final int index;
+  final int selectedIndex;
+  final Function(int) onTap;
+
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.index,
+    required this.selectedIndex,
+    required this.onTap,
+  });
+
+  bool get isActive => selectedIndex == index;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => onTap(index),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            size: 24,
+            color: isActive ? AppColors.primary : AppColors.mutedForeground,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 10,
+              color: isActive ? AppColors.primary : AppColors.mutedForeground,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "941568149700",
+    "project_id": "visiting-c83c8",
+    "storage_bucket": "visiting-c83c8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:941568149700:android:cf7bf3642dceb435176191",
+        "android_client_info": {
+          "package_name": "com.example.visiting"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWfmqQQGqqqPWGE0-PLsdfmaeckkbFT_E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

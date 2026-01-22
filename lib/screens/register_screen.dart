@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 
@@ -76,22 +77,50 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _isLoading = true;
       });
 
-      await Future.delayed(const Duration(seconds: 2));
-
-      setState(() {
-        _isLoading = false;
-      });
-
-      if (mounted) {
-        Navigator.of(context).pushReplacementNamed('/login');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_currentRole == 0 
-                ? 'Регистрация куратора прошла успешно!' 
-                : 'Регистрация заведующего прошла успешно!'),
-            backgroundColor: AppColors.success,
-          ),
+      try {
+        // Создаем пользователя в Firebase
+        UserCredential userCredential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: _emailController.text,
+          password: _passwordController.text,
         );
+
+        // Обновляем профиль пользователя
+        await userCredential.user?.updateProfile(
+          displayName: _fullNameController.text,
+        );
+
+        if (mounted) {
+          Navigator.of(context).pushReplacementNamed('/login');
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(_currentRole == 0 
+                  ? 'Регистрация куратора прошла успешно!' 
+                  : 'Регистрация заведующего прошла успешно!'),
+              backgroundColor: AppColors.success,
+            ),
+          );
+        }
+      } on FirebaseAuthException catch (e) {
+        String errorMessage = 'Ошибка регистрации';
+        if (e.code == 'weak-password') {
+          errorMessage = 'Пароль слишком слабый';
+        } else if (e.code == 'email-already-in-use') {
+          errorMessage = 'Пользователь с таким email уже существует';
+        } else if (e.code == 'invalid-email') {
+          errorMessage = 'Неверный формат email';
+        }
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
       }
     }
   }
