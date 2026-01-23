@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:async';
 import 'firebase_options.dart';
 import 'constants/app_colors.dart';
+import 'services/theme_service.dart';
+import 'services/notification_service.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
@@ -18,34 +21,82 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await ThemeService.init();
+  await NotificationService().initialize();
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  Brightness? _lastBrightness;
+  Timer? _systemThemeTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _startSystemThemeListener();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _lastBrightness = MediaQuery.of(context).platformBrightness;
+  }
+
+  @override
+  void dispose() {
+    _systemThemeTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startSystemThemeListener() {
+    _systemThemeTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      
+      final currentBrightness = MediaQuery.of(context).platformBrightness;
+      if (_lastBrightness != currentBrightness) {
+        _lastBrightness = currentBrightness;
+        final currentTheme = ThemeService.getThemeMode();
+        
+        if (currentTheme == ThemeMode.system) {
+          // Если выбрана системная тема, обновляем notifier
+          ThemeService.themeModeNotifier.value = ThemeMode.system;
+        }
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Visiting',
-      theme: ThemeData(
-        useMaterial3: true,
-        fontFamily: 'Inter',
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-          brightness: Brightness.light,
-        ),
-      ),
-      home: const AuthWrapper(),
-      routes: {
-        '/onboarding': (context) => const OnboardingScreen(),
-        '/login': (context) => const LoginScreen(),
-        '/register': (context) => const RegisterScreen(),
-        '/home': (context) => const HomeScreen(),
-        '/groups': (context) => const GroupsScreen(),
-        '/dashboard': (context) => const CuratorDashboardScreen(),
-        '/reports': (context) => const ReportsScreen(),
-        '/profile': (context) => const ProfileScreen(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeService.themeModeNotifier,
+      builder: (context, themeMode, child) {
+        return MaterialApp(
+          title: 'Visiting',
+          theme: ThemeService.getLightTheme(),
+          darkTheme: ThemeService.getDarkTheme(),
+          themeMode: themeMode,
+          home: const AuthWrapper(),
+          routes: {
+            '/onboarding': (context) => const OnboardingScreen(),
+            '/login': (context) => const LoginScreen(),
+            '/register': (context) => const RegisterScreen(),
+            '/home': (context) => const HomeScreen(),
+            '/groups': (context) => const GroupsScreen(),
+            '/dashboard': (context) => const CuratorDashboardScreen(),
+            '/reports': (context) => const ReportsScreen(),
+            '/profile': (context) => const ProfileScreen(),
+          },
+        );
       },
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../utils/theme_helper.dart';
 import '../constants/app_colors.dart';
 import '../models/group.dart';
 import '../models/student.dart';
@@ -23,7 +24,7 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: ThemeHelper.getBackground(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -65,7 +66,7 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
             height: 24,
             child: Icon(
               Icons.chevron_left,
-              color: AppColors.mutedForeground,
+              color: ThemeHelper.getMutedForeground(context),
               size: 24,
             ),
           ),
@@ -77,7 +78,7 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
             style: GoogleFonts.inter(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: AppColors.foreground,
+              color: ThemeHelper.getForegroundColor(context),
             ),
           ),
         ),
@@ -90,9 +91,9 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(AppColors.radiusLg),
+        color: ThemeHelper.getCardColor(context),
+        border: Border.all(color: ThemeHelper.getBorderColor(context)),
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,7 +103,7 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
             style: GoogleFonts.inter(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: AppColors.foreground,
+              color: ThemeHelper.getForegroundColor(context),
             ),
           ),
           const SizedBox(height: 16),
@@ -127,7 +128,7 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
             style: GoogleFonts.inter(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: AppColors.mutedForeground,
+              color: ThemeHelper.getMutedForeground(context),
             ),
           ),
         ),
@@ -136,7 +137,7 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
             value,
             style: GoogleFonts.inter(
               fontSize: 14,
-              color: AppColors.foreground,
+              color: ThemeHelper.getForegroundColor(context),
             ),
           ),
         ),
@@ -153,7 +154,7 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
           style: GoogleFonts.inter(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: AppColors.foreground,
+            color: ThemeHelper.getForegroundColor(context),
           ),
         ),
         const SizedBox(height: 16),
@@ -171,23 +172,23 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(32),
                 decoration: BoxDecoration(
-                  color: AppColors.card,
-                  border: Border.all(color: AppColors.border),
-                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                  color: ThemeHelper.getCardColor(context),
+                  border: Border.all(color: ThemeHelper.getBorderColor(context)),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
                   children: [
                     Icon(
                       Icons.error_outline,
                       size: 48,
-                      color: AppColors.destructive,
+                      color: ThemeHelper.getDestructive(context),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'Ошибка загрузки студентов',
                       style: GoogleFonts.inter(
                         fontSize: 14,
-                        color: AppColors.mutedForeground,
+                        color: ThemeHelper.getMutedForeground(context),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -203,23 +204,23 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(32),
                 decoration: BoxDecoration(
-                  color: AppColors.card,
-                  border: Border.all(color: AppColors.border),
-                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                  color: ThemeHelper.getCardColor(context),
+                  border: Border.all(color: ThemeHelper.getBorderColor(context)),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
                   children: [
                     Icon(
                       Icons.people_outline,
                       size: 48,
-                      color: AppColors.mutedForeground,
+                      color: ThemeHelper.getMutedForeground(context),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'В этой группе пока нет студентов',
                       style: GoogleFonts.inter(
                         fontSize: 14,
-                        color: AppColors.mutedForeground,
+                        color: ThemeHelper.getMutedForeground(context),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -242,24 +243,50 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(AppColors.radiusMd),
+        color: ThemeHelper.getCardColor(context),
+        border: Border.all(color: ThemeHelper.getBorderColor(context)),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
+          // Фото студента
           Container(
             width: 40,
             height: 40,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.input,
+              color: ThemeHelper.getInputColor(context),
             ),
-            child: Icon(
-              Icons.person,
-              color: AppColors.mutedForeground,
-              size: 20,
-            ),
+            child: student.photoUrl != null && student.photoUrl!.isNotEmpty
+                ? ClipOval(
+                    child: Image.network(
+                      student.photoUrl!,
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Icon(
+                          Icons.person,
+                          color: ThemeHelper.getMutedForeground(context),
+                          size: 20,
+                        );
+                      },
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return Center(
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(ThemeHelper.getPrimaryColor(context)),
+                          ),
+                        );
+                      },
+                    ),
+                  )
+                : Icon(
+                    Icons.person,
+                    color: ThemeHelper.getMutedForeground(context),
+                    size: 20,
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -271,7 +298,7 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
                   style: GoogleFonts.inter(
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.foreground,
+                    color: ThemeHelper.getForegroundColor(context),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -279,7 +306,7 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
                   'Добавлен: ${_formatDate(student.createdAt)}',
                   style: GoogleFonts.inter(
                     fontSize: 12,
-                    color: AppColors.mutedForeground,
+                    color: ThemeHelper.getMutedForeground(context),
                   ),
                 ),
               ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../constants/app_colors.dart';
+import '../utils/theme_helper.dart';
 import '../services/group_service.dart';
 import '../services/daily_attendance_service.dart';
 import '../models/group.dart';
@@ -260,6 +261,7 @@ class _CuratorDashboardScreenState extends State<CuratorDashboardScreen> with Wi
         if (isProblematic) {
           problematicStudents.add({
             'name': student.name,
+            'photoUrl': student.photoUrl,
             'totalAbsentDays': totalAbsentDays,
             'absentWithoutReasonDays': absentWithoutReasonDays,
             'maxConsecutiveAbsent': maxConsecutiveAbsent,
@@ -359,10 +361,10 @@ class _CuratorDashboardScreenState extends State<CuratorDashboardScreen> with Wi
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: ThemeHelper.getBackground(context),
       body: RefreshIndicator(
         onRefresh: _refreshDashboardData,
-        color: AppColors.primary,
+        color: ThemeHelper.getPrimaryColor(context),
         child: SafeArea(
           child: Column(
             children: [
@@ -526,9 +528,9 @@ class _CuratorDashboardScreenState extends State<CuratorDashboardScreen> with Wi
         ),
         const SizedBox(height: 12),
         if (_isLoading)
-          const Center(
+          Center(
             child: CircularProgressIndicator(
-              color: AppColors.primary,
+              color: ThemeHelper.getPrimaryColor(context),
             ),
           )
         else if (_groups.isEmpty)
@@ -623,9 +625,9 @@ class _CuratorDashboardScreenState extends State<CuratorDashboardScreen> with Wi
         ),
         const SizedBox(height: 12),
         if (_isLoading)
-          const Center(
+          Center(
             child: CircularProgressIndicator(
-              color: AppColors.primary,
+              color: ThemeHelper.getPrimaryColor(context),
             ),
           )
         else if (_groups.isEmpty)
@@ -701,11 +703,36 @@ class _CuratorDashboardScreenState extends State<CuratorDashboardScreen> with Wi
                       ),
                     ],
                   ),
-                  child: Icon(
-                    Icons.person,
-                    color: Colors.white,
-                    size: 24,
-                  ),
+                  child: student['photoUrl'] != null && student['photoUrl'].isNotEmpty
+                      ? ClipOval(
+                          child: Image.network(
+                            student['photoUrl'],
+                            width: 48,
+                            height: 48,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Icon(
+                                Icons.person,
+                                color: Colors.white,
+                                size: 24,
+                              );
+                            },
+                            loadingBuilder: (context, child, loadingProgress) {
+                              if (loadingProgress == null) return child;
+                              return Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              );
+                            },
+                          ),
+                        )
+                      : Icon(
+                          Icons.person,
+                          color: Colors.white,
+                          size: 24,
+                        ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -735,7 +762,7 @@ class _CuratorDashboardScreenState extends State<CuratorDashboardScreen> with Wi
                               style: GoogleFonts.inter(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.destructive,
+                                color: ThemeHelper.getDestructive(context),
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -749,18 +776,18 @@ class _CuratorDashboardScreenState extends State<CuratorDashboardScreen> with Wi
                                       _buildStatBadge(
                                         icon: Icons.warning,
                                         label: '$totalAbsentDays проп.',
-                                        color: AppColors.destructive,
+                                        color: ThemeHelper.getDestructive(context),
                                       ),
                                       _buildStatBadge(
                                         icon: Icons.calendar_today,
                                         label: '$markedDaysCount дней',
-                                        color: AppColors.primary,
+                                        color: ThemeHelper.getPrimaryColor(context),
                                       ),
                                       if (maxConsecutiveAbsent >= 3)
                                         _buildStatBadge(
                                           icon: Icons.trending_down,
                                           label: '$maxConsecutiveAbsent подряд',
-                                          color: AppColors.warning,
+                                          color: ThemeHelper.getWarning(context),
                                         ),
                                     ],
                                   ),

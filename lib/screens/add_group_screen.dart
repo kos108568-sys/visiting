@@ -5,6 +5,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:io';
 import 'dart:async';
+import '../utils/theme_helper.dart';
 import '../constants/app_colors.dart';
 import '../models/group.dart';
 import '../models/student.dart';
@@ -369,7 +370,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: ThemeHelper.getBackground(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -386,7 +387,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
                     AppColors.gradientEnd.withOpacity(0.05),
                   ],
                 ),
-                border: Border.all(color: AppColors.border.withOpacity(0.5)),
+                border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
@@ -403,14 +404,14 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
                     height: 48,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [AppColors.primary, AppColors.primaryDark],
+                        colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primary.withOpacity(0.3),
+                          color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                           blurRadius: 8,
                           offset: const Offset(0, 4),
                         ),
@@ -436,7 +437,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
                       style: GoogleFonts.inter(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.foreground,
+                        color: ThemeHelper.getForegroundColor(context),
                         letterSpacing: -0.5,
                       ),
                     ),
@@ -477,15 +478,15 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.card,
-            AppColors.card.withOpacity(0.8),
+            ThemeHelper.getCardColor(context),
+            ThemeHelper.getCardColor(context).withOpacity(0.8),
           ],
         ),
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
+        border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.card.withOpacity(0.3),
+            color: ThemeHelper.getCardColor(context).withOpacity(0.3),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -501,7 +502,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
               style: GoogleFonts.inter(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.foreground,
+                color: ThemeHelper.getForegroundColor(context),
               ),
             ),
           ),
@@ -512,16 +513,16 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
               style: GoogleFonts.inter(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: AppColors.foreground,
+                color: ThemeHelper.getForegroundColor(context),
               ),
               decoration: InputDecoration(
                 hintText: 'Введите название группы',
                 hintStyle: GoogleFonts.inter(
-                  color: AppColors.mutedForeground,
+                  color: ThemeHelper.getMutedForeground(context),
                   fontWeight: FontWeight.w500,
                 ),
                 filled: true,
-                fillColor: AppColors.input,
+                fillColor: ThemeHelper.getInputColor(context),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -542,15 +543,15 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.card,
-            AppColors.card.withOpacity(0.8),
+            ThemeHelper.getCardColor(context),
+            ThemeHelper.getCardColor(context).withOpacity(0.8),
           ],
         ),
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
+        border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.card.withOpacity(0.3),
+            color: ThemeHelper.getCardColor(context).withOpacity(0.3),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -566,7 +567,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
               style: GoogleFonts.inter(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.foreground,
+                color: ThemeHelper.getForegroundColor(context),
               ),
             ),
           ),
@@ -577,10 +578,10 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [AppColors.input, AppColors.input.withOpacity(0.8)],
+                  colors: [ThemeHelper.getInputColor(context), ThemeHelper.getInputColor(context).withOpacity(0.8)],
                 ),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border.withOpacity(0.3)),
+                border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.3)),
               ),
               child: DropdownButton<String>(
                 value: _selectedDepartment,
@@ -588,7 +589,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
                 underline: null,
                 icon: Icon(
                   Icons.keyboard_arrow_down,
-                  color: AppColors.primary,
+                  color: ThemeHelper.getPrimaryColor(context),
                 ),
                 items: _departments.map((department) {
                   return DropdownMenuItem<String>(
@@ -596,7 +597,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
                     child: Text(
                       department,
                       style: GoogleFonts.inter(
-                        color: AppColors.foreground,
+                        color: ThemeHelper.getForegroundColor(context),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -622,15 +623,15 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.card,
-            AppColors.card.withOpacity(0.8),
+            ThemeHelper.getCardColor(context),
+            ThemeHelper.getCardColor(context).withOpacity(0.8),
           ],
         ),
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
+        border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.card.withOpacity(0.3),
+            color: ThemeHelper.getCardColor(context).withOpacity(0.3),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -646,7 +647,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
               style: GoogleFonts.inter(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.foreground,
+                color: ThemeHelper.getForegroundColor(context),
               ),
             ),
           ),
@@ -657,10 +658,10 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [AppColors.input, AppColors.input.withOpacity(0.8)],
+                  colors: [ThemeHelper.getInputColor(context), ThemeHelper.getInputColor(context).withOpacity(0.8)],
                 ),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border.withOpacity(0.3)),
+                border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.3)),
               ),
               child: DropdownButton<String>(
                 value: _selectedCourse,
@@ -668,7 +669,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
                 underline: null,
                 icon: Icon(
                   Icons.keyboard_arrow_down,
-                  color: AppColors.primary,
+                  color: ThemeHelper.getPrimaryColor(context),
                 ),
                 items: _courses.map((course) {
                   return DropdownMenuItem<String>(
@@ -676,7 +677,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
                     child: Text(
                       course,
                       style: GoogleFonts.inter(
-                        color: AppColors.foreground,
+                        color: ThemeHelper.getForegroundColor(context),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -702,15 +703,15 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.card,
-            AppColors.card.withOpacity(0.8),
+            ThemeHelper.getCardColor(context),
+            ThemeHelper.getCardColor(context).withOpacity(0.8),
           ],
         ),
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
+        border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.card.withOpacity(0.3),
+            color: ThemeHelper.getCardColor(context).withOpacity(0.3),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -726,7 +727,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
               style: GoogleFonts.inter(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.foreground,
+                color: ThemeHelper.getForegroundColor(context),
               ),
             ),
           ),
@@ -742,16 +743,16 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
                         style: GoogleFonts.inter(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.foreground,
+                          color: ThemeHelper.getForegroundColor(context),
                         ),
                         decoration: InputDecoration(
                           hintText: 'Имя студента',
                           hintStyle: GoogleFonts.inter(
-                            color: AppColors.mutedForeground,
+                            color: ThemeHelper.getMutedForeground(context),
                             fontWeight: FontWeight.w500,
                           ),
                           filled: true,
-                          fillColor: AppColors.input,
+                          fillColor: ThemeHelper.getInputColor(context),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide.none,
@@ -762,14 +763,14 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
                             height: 48,
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
-                                colors: [AppColors.primary, AppColors.primaryDark],
+                                colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context)],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primary.withOpacity(0.3),
+                                  color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                                   blurRadius: 6,
                                   offset: const Offset(0, 2),
                                 ),
@@ -819,15 +820,15 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.card,
-            AppColors.card.withOpacity(0.8),
+            ThemeHelper.getCardColor(context),
+            ThemeHelper.getCardColor(context).withOpacity(0.8),
           ],
         ),
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
+        border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.card.withOpacity(0.3),
+            color: ThemeHelper.getCardColor(context).withOpacity(0.3),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -845,12 +846,12 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
                   height: 48,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.primary, AppColors.primary.withOpacity(0.7)],
+                      colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context).withOpacity(0.7)],
                     ),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primary.withOpacity(0.3),
+                        color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                         blurRadius: 8,
                         offset: const Offset(0, 4),
                       ),
@@ -893,7 +894,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
                 style: GoogleFonts.inter(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.foreground,
+                  color: ThemeHelper.getForegroundColor(context),
                 ),
               ),
             ],
@@ -901,7 +902,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
           IconButton(
             icon: Icon(
               Icons.delete,
-              color: AppColors.destructive,
+              color: ThemeHelper.getDestructive(context),
               size: 20,
             ),
             onPressed: () => _removeStudent(index),
@@ -934,14 +935,14 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
       height: 56,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
+          colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withOpacity(0.3),
+            color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -1048,7 +1049,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Группа успешно обновлена'),
-              backgroundColor: AppColors.success,
+              backgroundColor: ThemeHelper.getSuccess(context),
             ),
           );
           Navigator.of(context).pop();
@@ -1122,7 +1123,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(message),
-              backgroundColor: AppColors.success,
+              backgroundColor: ThemeHelper.getSuccess(context),
               duration: Duration(seconds: totalPhotos > 0 ? 4 : 2),
             ),
           );

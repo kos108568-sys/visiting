@@ -41,11 +41,11 @@ void main() async {
     }
   }
   
-  // Сохраняем как PNG (упрощенная версия)
-  final file = File('app_icon.png');
+  // Сохраняем как PNG в правильную директорию
+  final file = File('assets/icon/app_icon.png');
   await file.writeAsBytes(bytes);
   
-  print('Создан простой значок: app_icon.png');
-  print('Теперь скопируйте этот файл в assets/icon/app_icon.png');
-  print('и создайте адаптивную версию assets/icon/app_icon_adaptive.png');
+  print('Создан простой значок: assets/icon/app_icon.png');
+  print('Теперь создайте адаптивную версию assets/icon/app_icon_adaptive.png');
+  print('Запустите flutter pub get и dart run flutter_launcher_icons для обновления иконок приложения');
 }

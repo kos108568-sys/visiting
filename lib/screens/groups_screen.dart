@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../constants/app_colors.dart';
+import '../utils/theme_helper.dart';
 import '../services/group_service.dart';
 import '../models/group.dart';
 import '../screens/attendance_screen.dart';
@@ -28,7 +28,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: ThemeHelper.getBackground(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -73,7 +73,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                 style: GoogleFonts.inter(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.foreground,
+                  color: ThemeHelper.getForegroundColor(context),
                 ),
               ),
               const SizedBox(height: 4),
@@ -81,7 +81,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                 'Мои группы',
                 style: GoogleFonts.inter(
                   fontSize: 14,
-                  color: AppColors.mutedForeground,
+                  color: ThemeHelper.getMutedForeground(context),
                 ),
               ),
             ],
@@ -92,12 +92,12 @@ class _GroupsScreenState extends State<GroupsScreen> {
           height: 48,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: AppColors.border, width: 2),
-            color: AppColors.input,
+            border: Border.all(color: ThemeHelper.getBorderColor(context), width: 2),
+            color: ThemeHelper.getInputColor(context),
           ),
           child: Icon(
             Icons.person,
-            color: AppColors.mutedForeground,
+            color: ThemeHelper.getMutedForeground(context),
             size: 24,
           ),
         ),
@@ -118,15 +118,16 @@ class _GroupsScreenState extends State<GroupsScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.circular(AppColors.radiusLg),
+          color: ThemeHelper.getCardColor(context),
+          border: Border.all(color: ThemeHelper.getBorderColor(context)),
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               Icons.add_circle_outline,
-              color: AppColors.primaryForeground,
+              color: ThemeHelper.getPrimaryColor(context),
               size: 24,
             ),
             const SizedBox(width: 12),
@@ -135,7 +136,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
               style: GoogleFonts.inter(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primaryForeground,
+                color: ThemeHelper.getForegroundColor(context),
               ),
             ),
           ],
@@ -159,23 +160,23 @@ class _GroupsScreenState extends State<GroupsScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(32),
             decoration: BoxDecoration(
-              color: AppColors.card,
-              border: Border.all(color: AppColors.border),
-              borderRadius: BorderRadius.circular(AppColors.radiusMd),
+              color: ThemeHelper.getCardColor(context),
+              border: Border.all(color: ThemeHelper.getBorderColor(context)),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
               children: [
                 Icon(
                   Icons.error_outline,
                   size: 48,
-                  color: AppColors.destructive,
+                  color: ThemeHelper.getDestructive(context),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Ошибка загрузки групп',
                   style: GoogleFonts.inter(
                     fontSize: 14,
-                    color: AppColors.mutedForeground,
+                    color: ThemeHelper.getMutedForeground(context),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -191,23 +192,23 @@ class _GroupsScreenState extends State<GroupsScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(32),
             decoration: BoxDecoration(
-              color: AppColors.card,
-              border: Border.all(color: AppColors.border),
-              borderRadius: BorderRadius.circular(AppColors.radiusMd),
+              color: ThemeHelper.getCardColor(context),
+              border: Border.all(color: ThemeHelper.getBorderColor(context)),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
               children: [
                 Icon(
                   Icons.group_outlined,
                   size: 48,
-                  color: AppColors.mutedForeground,
+                  color: ThemeHelper.getMutedForeground(context),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Пока нет групп',
                   style: GoogleFonts.inter(
                     fontSize: 14,
-                    color: AppColors.mutedForeground,
+                    color: ThemeHelper.getMutedForeground(context),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -216,7 +217,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                   'Нажмите на кнопку выше, чтобы создать первую группу',
                   style: GoogleFonts.inter(
                     fontSize: 12,
-                    color: AppColors.mutedForeground,
+                    color: ThemeHelper.getMutedForeground(context),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -240,15 +241,15 @@ class _GroupsScreenState extends State<GroupsScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.primary.withOpacity(0.05),
-            AppColors.primary.withOpacity(0.02),
+            ThemeHelper.getPrimaryColor(context).withOpacity(0.05),
+            ThemeHelper.getPrimaryColor(context).withOpacity(0.02),
           ],
         ),
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
+        border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.card.withOpacity(0.3),
+            color: ThemeHelper.getCardColor(context).withOpacity(0.3),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -284,12 +285,12 @@ class _GroupsScreenState extends State<GroupsScreen> {
                                 height: 48,
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
-                                    colors: [AppColors.primary, AppColors.primary.withOpacity(0.7)],
+                                    colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context).withOpacity(0.7)],
                                   ),
                                   borderRadius: BorderRadius.circular(16),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: AppColors.primary.withOpacity(0.3),
+                                      color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                                       blurRadius: 8,
                                       offset: const Offset(0, 4),
                                     ),
@@ -311,7 +312,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                                       style: GoogleFonts.inter(
                                         fontSize: 20,
                                         fontWeight: FontWeight.w800,
-                                        color: AppColors.foreground,
+                                        color: ThemeHelper.getForegroundColor(context),
                                         letterSpacing: -0.5,
                                       ),
                                     ),
@@ -320,7 +321,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                                       group.description,
                                       style: GoogleFonts.inter(
                                         fontSize: 14,
-                                        color: AppColors.mutedForeground,
+                                        color: ThemeHelper.getMutedForeground(context),
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -340,14 +341,14 @@ class _GroupsScreenState extends State<GroupsScreen> {
                           height: 40,
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
-                              colors: [AppColors.primary, AppColors.primaryDark],
+                              colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.primary.withOpacity(0.3),
+                                color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                                 blurRadius: 8,
                                 offset: const Offset(0, 4),
                               ),
@@ -373,14 +374,14 @@ class _GroupsScreenState extends State<GroupsScreen> {
                           height: 40,
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
-                              colors: [AppColors.destructive, AppColors.destructive.withOpacity(0.8)],
+                              colors: [ThemeHelper.getDestructive(context), ThemeHelper.getDestructive(context).withOpacity(0.8)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.destructive.withOpacity(0.3),
+                                color: ThemeHelper.getDestructive(context).withOpacity(0.3),
                                 blurRadius: 8,
                                 offset: const Offset(0, 4),
                               ),
@@ -410,26 +411,26 @@ class _GroupsScreenState extends State<GroupsScreen> {
                       icon: Icons.people,
                       label: 'Студенты',
                       value: group.studentCount.toString(),
-                      color: AppColors.primary,
+                      color: ThemeHelper.getPrimaryColor(context),
                     ),
                     const SizedBox(width: 24),
                     _buildModernStatItem(
                       icon: Icons.calendar_today,
                       label: 'Создана',
                       value: _formatDate(group.createdAt),
-                      color: AppColors.secondary,
+                      color: ThemeHelper.getPrimaryColor(context),
                     ),
                     const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: [AppColors.primary, AppColors.primary.withOpacity(0.8)],
+                          colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context).withOpacity(0.8)],
                         ),
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primary.withOpacity(0.3),
+                            color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                             blurRadius: 8,
                             offset: const Offset(0, 4),
                           ),
@@ -485,14 +486,14 @@ class _GroupsScreenState extends State<GroupsScreen> {
           style: GoogleFonts.inter(
             fontSize: 16,
             fontWeight: FontWeight.w800,
-            color: AppColors.foreground,
+            color: ThemeHelper.getForegroundColor(context),
           ),
         ),
         Text(
           label,
           style: GoogleFonts.inter(
             fontSize: 12,
-            color: AppColors.mutedForeground,
+            color: ThemeHelper.getMutedForeground(context),
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -516,7 +517,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.card,
+        backgroundColor: ThemeHelper.getCardColor(context),
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
@@ -524,10 +525,10 @@ class _GroupsScreenState extends State<GroupsScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [AppColors.destructive.withOpacity(0.1), AppColors.destructive.withOpacity(0.05)],
+                colors: [ThemeHelper.getDestructive(context).withOpacity(0.1), ThemeHelper.getDestructive(context).withOpacity(0.05)],
               ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.destructive.withOpacity(0.2)),
+              border: Border.all(color: ThemeHelper.getDestructive(context).withOpacity(0.2)),
             ),
           child: Row(
             children: [
@@ -536,14 +537,14 @@ class _GroupsScreenState extends State<GroupsScreen> {
                 height: 48,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [AppColors.destructive, AppColors.destructive.withOpacity(0.8)],
+                    colors: [ThemeHelper.getDestructive(context), ThemeHelper.getDestructive(context).withOpacity(0.8)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.destructive.withOpacity(0.3),
+                      color: ThemeHelper.getDestructive(context).withOpacity(0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 4),
                     ),
@@ -562,7 +563,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                   style: GoogleFonts.inter(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.foreground,
+                    color: ThemeHelper.getForegroundColor(context),
                   ),
                 ),
               ),
@@ -575,7 +576,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
             'Вы уверены, что хотите удалить группу "${group.name}"?\n\nЭто действие нельзя отменить. Все студенты и данные посещаемости будут удалены.',
             style: GoogleFonts.inter(
               fontSize: 14,
-              color: AppColors.foreground,
+              color: ThemeHelper.getForegroundColor(context),
               height: 1.5,
             ),
           ),
@@ -588,7 +589,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                   height: 48,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.input, AppColors.input.withOpacity(0.8)],
+                      colors: [ThemeHelper.getInputColor(context), ThemeHelper.getInputColor(context).withOpacity(0.8)],
                     ),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -603,7 +604,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                           style: GoogleFonts.inter(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.mutedForeground,
+                            color: ThemeHelper.getMutedForeground(context),
                           ),
                         ),
                       ),
@@ -617,7 +618,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                   height: 48,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.destructive, AppColors.destructive.withOpacity(0.8)],
+                      colors: [ThemeHelper.getDestructive(context), ThemeHelper.getDestructive(context).withOpacity(0.8)],
                     ),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -639,7 +640,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                                     Text('Группа "${group.name}" удалена'),
                                   ],
                                 ),
-                                backgroundColor: AppColors.success,
+                                backgroundColor: ThemeHelper.getSuccess(context),
                                 behavior: SnackBarBehavior.floating,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
@@ -787,31 +788,31 @@ class _AddGroupDialogState extends State<AddGroupDialog> {
                 labelText: 'Название группы',
                 hintText: 'ИС-302',
                 filled: true,
-                fillColor: AppColors.input,
+                fillColor: ThemeHelper.getInputColor(context),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
-                  borderSide: BorderSide(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: ThemeHelper.getBorderColor(context)),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
-                  borderSide: BorderSide(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: ThemeHelper.getBorderColor(context)),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
-                  borderSide: BorderSide(color: AppColors.primary),
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: ThemeHelper.getPrimaryColor(context)),
                 ),
                 labelStyle: GoogleFonts.inter(
-                  color: AppColors.mutedForeground,
+                  color: ThemeHelper.getMutedForeground(context),
                   fontSize: 14,
                 ),
                 hintStyle: GoogleFonts.inter(
-                  color: AppColors.muted,
+                  color: ThemeHelper.getMutedForeground(context),
                   fontSize: 14,
                 ),
               ),
               style: GoogleFonts.inter(
                 fontSize: 14,
-                color: AppColors.foreground,
+                color: ThemeHelper.getForegroundColor(context),
               ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
@@ -827,31 +828,31 @@ class _AddGroupDialogState extends State<AddGroupDialog> {
                 labelText: 'Описание',
                 hintText: 'Группа по разработке мобильных приложений',
                 filled: true,
-                fillColor: AppColors.input,
+                fillColor: ThemeHelper.getInputColor(context),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
-                  borderSide: BorderSide(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: ThemeHelper.getBorderColor(context)),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
-                  borderSide: BorderSide(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: ThemeHelper.getBorderColor(context)),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
-                  borderSide: BorderSide(color: AppColors.primary),
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: ThemeHelper.getPrimaryColor(context)),
                 ),
                 labelStyle: GoogleFonts.inter(
-                  color: AppColors.mutedForeground,
+                  color: ThemeHelper.getMutedForeground(context),
                   fontSize: 14,
                 ),
                 hintStyle: GoogleFonts.inter(
-                  color: AppColors.muted,
+                  color: ThemeHelper.getMutedForeground(context),
                   fontSize: 14,
                 ),
               ),
               style: GoogleFonts.inter(
                 fontSize: 14,
-                color: AppColors.foreground,
+                color: ThemeHelper.getForegroundColor(context),
               ),
               maxLines: 3,
               validator: (value) {
@@ -868,31 +869,31 @@ class _AddGroupDialogState extends State<AddGroupDialog> {
                 labelText: 'Отделение',
                 hintText: 'Информационные технологии',
                 filled: true,
-                fillColor: AppColors.input,
+                fillColor: ThemeHelper.getInputColor(context),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
-                  borderSide: BorderSide(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: ThemeHelper.getBorderColor(context)),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
-                  borderSide: BorderSide(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: ThemeHelper.getBorderColor(context)),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
-                  borderSide: BorderSide(color: AppColors.primary),
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: ThemeHelper.getPrimaryColor(context)),
                 ),
                 labelStyle: GoogleFonts.inter(
-                  color: AppColors.mutedForeground,
+                  color: ThemeHelper.getMutedForeground(context),
                   fontSize: 14,
                 ),
                 hintStyle: GoogleFonts.inter(
-                  color: AppColors.muted,
+                  color: ThemeHelper.getMutedForeground(context),
                   fontSize: 14,
                 ),
               ),
               style: GoogleFonts.inter(
                 fontSize: 14,
-                color: AppColors.foreground,
+                color: ThemeHelper.getForegroundColor(context),
               ),
             ),
           ],
@@ -904,15 +905,15 @@ class _AddGroupDialogState extends State<AddGroupDialog> {
           child: Text(
             'Отмена',
             style: GoogleFonts.inter(
-              color: AppColors.mutedForeground,
+              color: ThemeHelper.getMutedForeground(context),
             ),
           ),
         ),
         ElevatedButton(
           onPressed: _isLoading ? null : _saveGroup,
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: AppColors.primaryForeground,
+            backgroundColor: ThemeHelper.getPrimaryColor(context),
+            foregroundColor: ThemeHelper.getPrimaryColor(context),
           ),
           child: _isLoading
               ? const SizedBox(

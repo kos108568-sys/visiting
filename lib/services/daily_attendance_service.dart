@@ -24,7 +24,7 @@ class DailyAttendanceService {
 
       return DailyAttendance.fromFirestore(docSnapshot.data()!, docSnapshot.id);
     } catch (e) {
-      print('Error getting attendance: $e');
+      // Error handling without print in production
       return null;
     }
   }
@@ -38,7 +38,7 @@ class DailyAttendanceService {
   }) async {
     try {
       final dateString = _formatDate(date);
-      print('Saving attendance for date: $dateString (original date: $date)');
+      // Saving attendance for date: $dateString
       
       final docRef = _firestore
           .collection('groups')
@@ -62,9 +62,9 @@ class DailyAttendanceService {
       );
 
       await docRef.set(dailyAttendance.toFirestore());
-      print('Successfully saved attendance for date: $dateString');
+      // Successfully saved attendance for date: $dateString
     } catch (e) {
-      print('Error saving attendance: $e');
+      // Error handling without print in production
       rethrow;
     }
   }
@@ -85,7 +85,7 @@ class DailyAttendanceService {
 
       return attendanceList;
     } catch (e) {
-      print('Error getting recent attendance: $e');
+      // Error handling without print in production
       return [];
     }
   }
@@ -125,7 +125,7 @@ class DailyAttendanceService {
 
       return attendanceData;
     } catch (e) {
-      print('Error getting dashboard data: $e');
+      // Error handling without print in production
       return [];
     }
   }
@@ -150,7 +150,7 @@ class DailyAttendanceService {
 
       await docRef.delete();
     } catch (e) {
-      print('Error deleting attendance: $e');
+      // Error handling without print in production
       rethrow;
     }
   }
@@ -190,7 +190,7 @@ class DailyAttendanceService {
         'attendanceRate': totalDays > 0 ? (presentDays / totalDays * 100).round() : 0,
       };
     } catch (e) {
-      print('Error getting statistics: $e');
+      // Error handling without print in production
       return {
         'totalDays': 0,
         'presentDays': 0,
@@ -204,7 +204,7 @@ class DailyAttendanceService {
   // Получить посещаемость за период дат
   Future<List<DailyAttendance>> getAttendanceForDateRange(String groupId, DateTime startDate, DateTime endDate) async {
     try {
-      print('Getting attendance for date range: ${_formatDate(startDate)} to ${_formatDate(endDate)}');
+      // Getting attendance for date range: ${_formatDate(startDate)} to ${_formatDate(endDate)}
       
       final startCleanDate = DateTime(startDate.year, startDate.month, startDate.day);
       final endCleanDate = DateTime(endDate.year, endDate.month, endDate.day);
@@ -223,10 +223,10 @@ class DailyAttendanceService {
           .map((doc) => DailyAttendance.fromFirestore(doc.data(), doc.id))
           .toList();
       
-      print('Found ${attendances.length} attendance records for date range');
+      // Found ${attendances.length} attendance records for date range
       return attendances;
     } catch (e) {
-      print('Error getting attendance for date range: $e');
+      // Error handling without print in production
       return [];
     }
   }

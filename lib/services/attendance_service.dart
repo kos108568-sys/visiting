@@ -1,8 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/attendance.dart';
-import '../models/group.dart';
-import '../models/student.dart';
 
 class AttendanceService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -39,7 +37,7 @@ class AttendanceService {
 
       return _createAttendanceSummary(date, attendanceRecords);
     } catch (e) {
-      print('Error in getAttendanceForGroup: $e');
+      // Error handling without print in production
       return null;
     }
   }
@@ -114,7 +112,7 @@ class AttendanceService {
       
       return attendanceData;
     } catch (e) {
-      print('Error in getRecentAttendanceForDashboard: $e');
+      // Error handling without print in production
       // Возвращаем пустые данные при ошибке
       final now = DateTime.now();
       final attendanceData = <Map<String, dynamic>>[];
@@ -184,7 +182,7 @@ class AttendanceService {
 
       await batch.commit();
     } catch (e) {
-      print('Error in saveAttendanceForGroup: $e');
+      // Error handling without print in production
       rethrow;
     }
   }

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../utils/theme_helper.dart';
 import '../constants/app_colors.dart';
-import '../models/group.dart';
-import '../models/student.dart';
-import '../models/attendance.dart';
 import '../services/group_service.dart';
 import '../services/daily_attendance_service.dart';
+import '../models/group.dart';
+import '../models/student.dart';
+import '../models/daily_attendance.dart';
+import '../models/attendance.dart';
 import '../widgets/bottom_navigation.dart';
 
 class AttendanceRecord {
@@ -116,7 +119,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: ThemeHelper.getBackground(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -157,7 +160,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             AppColors.gradientEnd.withOpacity(0.05),
           ],
         ),
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
+        border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -174,12 +177,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             height: 48,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [AppColors.primary, AppColors.primary.withOpacity(0.7)],
+                colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context).withOpacity(0.7)],
               ),
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withOpacity(0.3),
+                  color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),
@@ -208,7 +211,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   style: GoogleFonts.inter(
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.foreground,
+                    color: ThemeHelper.getForegroundColor(context),
                     letterSpacing: -0.5,
                   ),
                 ),
@@ -217,14 +220,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.primary, AppColors.primaryDark],
+                      colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primary.withOpacity(0.3),
+                        color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                         blurRadius: 8,
                         offset: const Offset(0, 4),
                       ),
@@ -247,12 +250,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             height: 48,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [AppColors.primary, AppColors.primary.withOpacity(0.7)],
+                colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context).withOpacity(0.7)],
               ),
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withOpacity(0.3),
+                  color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),
@@ -285,15 +288,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.primary.withOpacity(0.05),
-            AppColors.primary.withOpacity(0.02),
+            ThemeHelper.getPrimaryColor(context).withOpacity(0.05),
+            ThemeHelper.getPrimaryColor(context).withOpacity(0.02),
           ],
         ),
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
+        border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.card.withOpacity(0.3),
+            color: ThemeHelper.getCardColor(context).withOpacity(0.3),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -310,14 +313,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   height: 40,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.primary, AppColors.primaryDark],
+                      colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primary.withOpacity(0.3),
+                        color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                         blurRadius: 6,
                         offset: const Offset(0, 2),
                       ),
@@ -339,14 +342,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         style: GoogleFonts.inter(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.foreground,
+                          color: ThemeHelper.getForegroundColor(context),
                         ),
                       ),
                       Text(
                         '${_students.length} студентов',
                         style: GoogleFonts.inter(
                           fontSize: 12,
-                          color: AppColors.mutedForeground,
+                          color: ThemeHelper.getMutedForeground(context),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -360,14 +363,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [AppColors.primary, AppColors.primaryDark],
+                colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withOpacity(0.3),
+                  color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                   blurRadius: 6,
                   offset: const Offset(0, 2),
                 ),
@@ -406,9 +409,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   Widget _buildLoadingState() {
-    return const Center(
+    return Center(
       child: CircularProgressIndicator(
-        color: AppColors.primary,
+        color: ThemeHelper.getPrimaryColor(context),
       ),
     );
   }
@@ -422,14 +425,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             Icon(
               Icons.people_outline,
               size: 48,
-              color: AppColors.mutedForeground,
+              color: ThemeHelper.getMutedForeground(context),
             ),
             const SizedBox(height: 12),
             Text(
               'В этой группе нет студентов',
               style: GoogleFonts.inter(
                 fontSize: 14,
-                color: AppColors.mutedForeground,
+                color: ThemeHelper.getMutedForeground(context),
               ),
             ),
           ],
@@ -457,15 +460,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.card,
-            AppColors.card.withOpacity(0.8),
+            ThemeHelper.getCardColor(context),
+            ThemeHelper.getCardColor(context).withOpacity(0.8),
           ],
         ),
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
+        border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.card.withOpacity(0.2),
+            color: ThemeHelper.getCardColor(context).withOpacity(0.2),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -496,11 +499,36 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       ),
                     ],
                   ),
-                  child: Icon(
-                    Icons.person,
-                    color: Colors.white,
-                    size: 24,
-                  ),
+                  child: student.photoUrl != null && student.photoUrl!.isNotEmpty
+                      ? ClipOval(
+                          child: Image.network(
+                            student.photoUrl!,
+                            width: 48,
+                            height: 48,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Icon(
+                                Icons.person,
+                                color: Colors.white,
+                                size: 24,
+                              );
+                            },
+                            loadingBuilder: (context, child, loadingProgress) {
+                              if (loadingProgress == null) return child;
+                              return Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              );
+                            },
+                          ),
+                        )
+                      : Icon(
+                          Icons.person,
+                          color: Colors.white,
+                          size: 24,
+                        ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -512,7 +540,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         style: GoogleFonts.inter(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.foreground,
+                          color: ThemeHelper.getForegroundColor(context),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -540,10 +568,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
-                              colors: [AppColors.destructive.withOpacity(0.1), AppColors.destructive.withOpacity(0.05)],
+                              colors: [ThemeHelper.getDestructive(context).withOpacity(0.1), ThemeHelper.getDestructive(context).withOpacity(0.05)],
                             ),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: AppColors.destructive.withOpacity(0.2)),
+                            border: Border.all(color: ThemeHelper.getDestructive(context).withOpacity(0.2)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -551,7 +579,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                               Icon(
                                 Icons.info_outline,
                                 size: 10,
-                                color: AppColors.destructive,
+                                color: ThemeHelper.getDestructive(context),
                               ),
                               const SizedBox(width: 4),
                               Flexible(
@@ -560,7 +588,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                   style: GoogleFonts.inter(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.destructive,
+                                    color: ThemeHelper.getDestructive(context),
                                   ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -585,19 +613,19 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     switch (status) {
       case AttendanceStatus.present:
         return LinearGradient(
-          colors: [AppColors.success, AppColors.successDark],
+          colors: [ThemeHelper.getSuccess(context), ThemeHelper.getSuccess(context)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         );
       case AttendanceStatus.absent:
         return LinearGradient(
-          colors: [AppColors.destructive, AppColors.destructiveDark],
+          colors: [ThemeHelper.getDestructive(context), ThemeHelper.getDestructive(context)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         );
       case AttendanceStatus.validReason:
         return LinearGradient(
-          colors: [AppColors.destructive, AppColors.destructiveDark], // Используем тот же цвет что и для отсутствует
+          colors: [ThemeHelper.getDestructive(context), ThemeHelper.getDestructive(context)], // Используем тот же цвет что и для отсутствует
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         );
@@ -607,11 +635,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Color _getStatusColor(AttendanceStatus status) {
     switch (status) {
       case AttendanceStatus.present:
-        return AppColors.success;
+        return ThemeHelper.getSuccess(context);
       case AttendanceStatus.absent:
-        return AppColors.destructive;
+        return ThemeHelper.getDestructive(context);
       case AttendanceStatus.validReason:
-        return AppColors.destructive; // Используем тот же цвет что и для отсутствует
+        return ThemeHelper.getDestructive(context); // Используем тот же цвет что и для отсутствует
     }
   }
 
@@ -620,12 +648,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppColors.input, AppColors.input.withOpacity(0.8)],
+          colors: [ThemeHelper.getInputColor(context), ThemeHelper.getInputColor(context).withOpacity(0.8)],
         ),
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: AppColors.card.withOpacity(0.2),
+            color: ThemeHelper.getCardColor(context).withOpacity(0.2),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -637,14 +665,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           _buildModernControlButton(
             text: 'Н',
             isActive: currentStatus == AttendanceStatus.absent,
-            color: AppColors.destructive,
+            color: ThemeHelper.getDestructive(context),
             onTap: () => _updateAttendance(studentId, AttendanceStatus.absent),
           ),
           const SizedBox(width: 3),
           _buildModernControlButton(
             icon: Icons.check,
             isActive: currentStatus == AttendanceStatus.present,
-            color: AppColors.success,
+            color: ThemeHelper.getSuccess(context),
             onTap: () => _updateAttendance(studentId, AttendanceStatus.present),
           ),
         ],
@@ -670,14 +698,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           decoration: BoxDecoration(
             gradient: isActive 
                 ? LinearGradient(
-                    colors: [color, color == AppColors.success ? AppColors.successDark : 
-                                  color == AppColors.destructive ? AppColors.destructiveDark : 
-                                  color == AppColors.secondary ? AppColors.secondaryDark : color],
+                    colors: [color, color == ThemeHelper.getSuccess(context) ? ThemeHelper.getSuccess(context) : 
+                                  color == ThemeHelper.getDestructive(context) ? ThemeHelper.getDestructive(context) : 
+                                  color == ThemeHelper.getPrimaryColor(context) ? ThemeHelper.getPrimaryColor(context) : color],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   )
                 : LinearGradient(
-                    colors: [AppColors.input, AppColors.input.withOpacity(0.8)],
+                    colors: [ThemeHelper.getInputColor(context), ThemeHelper.getInputColor(context).withOpacity(0.8)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -699,12 +727,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   style: GoogleFonts.inter(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: isActive ? color : AppColors.mutedForeground,
+                    color: isActive ? color : ThemeHelper.getMutedForeground(context),
                   ),
                 )
               : Icon(
                   icon,
-                  color: isActive ? color : AppColors.mutedForeground,
+                  color: isActive ? color : ThemeHelper.getMutedForeground(context),
                   size: 14,
                 ),
           ),
@@ -717,8 +745,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.border)),
+        color: ThemeHelper.getBackground(context),
+        border: Border(top: BorderSide(color: ThemeHelper.getBorderColor(context))),
       ),
       child: Center(
         child: Container(
@@ -726,14 +754,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           height: 52,
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [AppColors.primary, AppColors.primaryDark],
+              colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primary.withOpacity(0.3),
+                color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                 blurRadius: 8,
                 offset: const Offset(0, 4),
               ),
@@ -798,7 +826,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.card,
+        backgroundColor: ThemeHelper.getCardColor(context),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
         ),
@@ -806,10 +834,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [AppColors.destructive.withOpacity(0.1), AppColors.destructive.withOpacity(0.05)],
+              colors: [ThemeHelper.getDestructive(context).withOpacity(0.1), ThemeHelper.getDestructive(context).withOpacity(0.05)],
             ),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.destructive.withOpacity(0.2)),
+            border: Border.all(color: ThemeHelper.getDestructive(context).withOpacity(0.2)),
           ),
           child: Row(
             children: [
@@ -818,14 +846,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 height: 48,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [AppColors.destructive, AppColors.destructive.withOpacity(0.8)],
+                    colors: [ThemeHelper.getDestructive(context), ThemeHelper.getDestructive(context).withOpacity(0.8)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.destructive.withOpacity(0.3),
+                      color: ThemeHelper.getDestructive(context).withOpacity(0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 4),
                     ),
@@ -844,7 +872,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   style: GoogleFonts.inter(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.foreground,
+                    color: ThemeHelper.getForegroundColor(context),
                   ),
                 ),
               ),
@@ -862,7 +890,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 style: GoogleFonts.inter(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.foreground,
+                  color: ThemeHelper.getForegroundColor(context),
                 ),
               ),
               const SizedBox(height: 16),
@@ -871,7 +899,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 style: GoogleFonts.inter(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.mutedForeground,
+                  color: ThemeHelper.getMutedForeground(context),
                 ),
               ),
               const SizedBox(height: 12),
@@ -893,16 +921,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       decoration: BoxDecoration(
                         gradient: isSelected 
                           ? LinearGradient(
-                              colors: [AppColors.destructive, AppColors.destructive.withOpacity(0.8)],
+                              colors: [ThemeHelper.getDestructive(context), ThemeHelper.getDestructive(context).withOpacity(0.8)],
                             )
                           : LinearGradient(
-                              colors: [AppColors.input, AppColors.input.withOpacity(0.8)],
+                              colors: [ThemeHelper.getInputColor(context), ThemeHelper.getInputColor(context).withOpacity(0.8)],
                             ),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isSelected 
-                            ? AppColors.destructive.withOpacity(0.3)
-                            : AppColors.border.withOpacity(0.3),
+                            ? ThemeHelper.getDestructive(context).withOpacity(0.3)
+                            : ThemeHelper.getBorderColor(context).withOpacity(0.3),
                         ),
                       ),
                       child: Text(
@@ -910,7 +938,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: isSelected ? Colors.white : AppColors.foreground,
+                          color: isSelected ? Colors.white : ThemeHelper.getForegroundColor(context),
                         ),
                       ),
                     ),
@@ -924,11 +952,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 decoration: InputDecoration(
                   hintText: 'Введите причину отсутствия...',
                   hintStyle: GoogleFonts.inter(
-                    color: AppColors.mutedForeground,
+                    color: ThemeHelper.getMutedForeground(context),
                     fontWeight: FontWeight.w500,
                   ),
                   filled: true,
-                  fillColor: AppColors.input,
+                  fillColor: ThemeHelper.getInputColor(context),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
@@ -938,7 +966,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 style: GoogleFonts.inter(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.foreground,
+                  color: ThemeHelper.getForegroundColor(context),
                 ),
                 maxLines: 3,
                 onChanged: (value) {
@@ -956,7 +984,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   height: 48,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.input, AppColors.input.withOpacity(0.8)],
+                      colors: [ThemeHelper.getInputColor(context), ThemeHelper.getInputColor(context).withOpacity(0.8)],
                     ),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -971,7 +999,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                           style: GoogleFonts.inter(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.mutedForeground,
+                            color: ThemeHelper.getMutedForeground(context),
                           ),
                         ),
                       ),
@@ -985,12 +1013,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   height: 48,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.destructive, AppColors.destructive.withOpacity(0.8)],
+                      colors: [ThemeHelper.getDestructive(context), ThemeHelper.getDestructive(context).withOpacity(0.8)],
                     ),
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.destructive.withOpacity(0.3),
+                        color: ThemeHelper.getDestructive(context).withOpacity(0.3),
                         blurRadius: 8,
                         offset: const Offset(0, 4),
                       ),
@@ -1114,7 +1142,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               Text('Посещаемость сохранена для ${_students.length} студентов'),
             ],
           ),
-          backgroundColor: AppColors.success,
+          backgroundColor: ThemeHelper.getSuccess(context),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),

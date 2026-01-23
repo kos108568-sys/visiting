@@ -6,8 +6,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
+import '../utils/theme_helper.dart';
 import '../constants/app_colors.dart';
 import '../services/group_service.dart';
+import '../services/theme_service.dart';
 import '../models/group.dart';
 import '../widgets/bottom_navigation.dart';
 import 'group_details_screen.dart';
@@ -99,7 +101,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: ThemeHelper.getBackground(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -107,8 +109,8 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.background,
-                border: Border(bottom: BorderSide(color: AppColors.border)),
+                color: ThemeHelper.getBackground(context),
+                border: Border(bottom: BorderSide(color: ThemeHelper.getBorderColor(context))),
               ),
               child: Row(
                 children: [
@@ -118,7 +120,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                       style: GoogleFonts.inter(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.foreground,
+                        color: ThemeHelper.getForegroundColor(context),
                       ),
                     ),
                   ),
@@ -166,11 +168,11 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.primary.withOpacity(0.1),
-            AppColors.secondary.withOpacity(0.05),
+            ThemeHelper.getPrimaryColor(context).withOpacity(0.1),
+            ThemeHelper.getPrimaryColor(context).withOpacity(0.05),
           ],
         ),
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
+        border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -184,21 +186,21 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   height: 100,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.primary, width: 3),
+                    border: Border.all(color: ThemeHelper.getPrimaryColor(context), width: 3),
                     gradient: LinearGradient(
-                      colors: [AppColors.primary, AppColors.secondary],
+                      colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context)],
                     ),
                   ),
                   child: Container(
                     margin: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.background,
+                      color: ThemeHelper.getBackground(context),
                     ),
                     child: _isUploading
                         ? Center(
                             child: CircularProgressIndicator(
-                              color: AppColors.primary,
+                              color: ThemeHelper.getPrimaryColor(context),
                               strokeWidth: 2,
                             ),
                           )
@@ -212,7 +214,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                                   errorBuilder: (context, error, stackTrace) {
                                     return Icon(
                                       Icons.person,
-                                      color: AppColors.primary,
+                                      color: ThemeHelper.getPrimaryColor(context),
                                       size: 50,
                                     );
                                   },
@@ -220,7 +222,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                               )
                             : Icon(
                                 Icons.person,
-                                color: AppColors.primary,
+                                color: ThemeHelper.getPrimaryColor(context),
                                 size: 50,
                               ),
                   ),
@@ -236,8 +238,8 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     height: 28,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.primary,
-                      border: Border.all(color: AppColors.background, width: 2),
+                      color: ThemeHelper.getPrimaryColor(context),
+                      border: Border.all(color: ThemeHelper.getBackground(context), width: 2),
                     ),
                     child: Icon(
                       Icons.camera_alt,
@@ -255,7 +257,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             style: GoogleFonts.inter(
               fontSize: 28,
               fontWeight: FontWeight.w800,
-              color: AppColors.foreground,
+              color: ThemeHelper.getForegroundColor(context),
               letterSpacing: -0.5,
             ),
           ),
@@ -264,7 +266,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             _user?.email ?? '',
             style: GoogleFonts.inter(
               fontSize: 16,
-              color: AppColors.mutedForeground,
+              color: ThemeHelper.getMutedForeground(context),
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -273,12 +275,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [AppColors.primary, AppColors.primary.withOpacity(0.8)],
+                colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context).withOpacity(0.8)],
               ),
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withOpacity(0.3),
+                  color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),
@@ -318,7 +320,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
           style: GoogleFonts.inter(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: AppColors.foreground,
+            color: ThemeHelper.getForegroundColor(context),
           ),
         ),
         const SizedBox(height: 20),
@@ -326,12 +328,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
           width: double.infinity,
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: AppColors.card,
-            border: Border.all(color: AppColors.border.withOpacity(0.5)),
+            color: ThemeHelper.getCardColor(context),
+            border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: AppColors.card.withOpacity(0.5),
+                color: ThemeHelper.getCardColor(context).withOpacity(0.5),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -346,8 +348,8 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                       icon: Icons.groups,
                       label: 'Группы',
                       value: _totalGroups.toString(),
-                      color: AppColors.primary,
-                      gradient: [AppColors.primary, AppColors.primary.withOpacity(0.7)],
+                      color: ThemeHelper.getPrimaryColor(context),
+                      gradient: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context).withOpacity(0.7)],
                     ),
                   ),
                   const SizedBox(width: 20),
@@ -356,8 +358,8 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                       icon: Icons.people,
                       label: 'Студенты',
                       value: _totalStudents.toString(),
-                      color: AppColors.secondary,
-                      gradient: [AppColors.secondary, AppColors.secondary.withOpacity(0.7)],
+                      color: ThemeHelper.getPrimaryColor(context),
+                      gradient: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context).withOpacity(0.7)],
                     ),
                   ),
                 ],
@@ -371,8 +373,8 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      AppColors.mutedForeground.withOpacity(0.1),
-                      AppColors.mutedForeground.withOpacity(0.05),
+                      ThemeHelper.getMutedForeground(context).withOpacity(0.1),
+                      ThemeHelper.getMutedForeground(context).withOpacity(0.05),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(16),
@@ -381,7 +383,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   children: [
                     Icon(
                       Icons.schedule,
-                      color: AppColors.mutedForeground,
+                      color: ThemeHelper.getMutedForeground(context),
                       size: 32,
                     ),
                     const SizedBox(height: 12),
@@ -389,7 +391,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                       'Последний вход',
                       style: GoogleFonts.inter(
                         fontSize: 14,
-                        color: AppColors.mutedForeground,
+                        color: ThemeHelper.getMutedForeground(context),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -399,7 +401,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                       style: GoogleFonts.inter(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.foreground,
+                        color: ThemeHelper.getForegroundColor(context),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -462,7 +464,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             style: GoogleFonts.inter(
               fontSize: 32,
               fontWeight: FontWeight.w800,
-              color: AppColors.foreground,
+              color: ThemeHelper.getForegroundColor(context),
               letterSpacing: -1,
             ),
           ),
@@ -471,7 +473,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             label,
             style: GoogleFonts.inter(
               fontSize: 14,
-              color: AppColors.mutedForeground,
+              color: ThemeHelper.getMutedForeground(context),
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -489,36 +491,36 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
           style: GoogleFonts.inter(
             fontSize: 18,
             fontWeight: FontWeight.w600,
-            color: AppColors.foreground,
+            color: ThemeHelper.getForegroundColor(context),
           ),
         ),
         const SizedBox(height: 16),
         if (_isLoading)
-          const Center(
-            child: CircularProgressIndicator(color: AppColors.primary),
+          Center(
+            child: CircularProgressIndicator(color: ThemeHelper.getPrimaryColor(context)),
           )
         else if (_groups.isEmpty)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: AppColors.card,
-              border: Border.all(color: AppColors.border),
-              borderRadius: BorderRadius.circular(AppColors.radiusLg),
+              color: ThemeHelper.getCardColor(context),
+              border: Border.all(color: ThemeHelper.getBorderColor(context)),
+              borderRadius: BorderRadius.circular(24),
             ),
             child: Column(
               children: [
                 Icon(
                   Icons.group_outlined,
                   size: 48,
-                  color: AppColors.mutedForeground,
+                  color: ThemeHelper.getMutedForeground(context),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Пока нет групп',
                   style: GoogleFonts.inter(
                     fontSize: 14,
-                    color: AppColors.mutedForeground,
+                    color: ThemeHelper.getMutedForeground(context),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -537,12 +539,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.border.withOpacity(0.5)),
+        color: ThemeHelper.getCardColor(context),
+        border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.card.withOpacity(0.3),
+            color: ThemeHelper.getCardColor(context).withOpacity(0.3),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -568,12 +570,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   height: 56,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.primary, AppColors.primary.withOpacity(0.7)],
+                      colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context).withOpacity(0.7)],
                     ),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primary.withOpacity(0.3),
+                        color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                         blurRadius: 8,
                         offset: const Offset(0, 4),
                       ),
@@ -595,7 +597,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                         style: GoogleFonts.inter(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.foreground,
+                          color: ThemeHelper.getForegroundColor(context),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -603,7 +605,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                         group.description,
                         style: GoogleFonts.inter(
                           fontSize: 14,
-                          color: AppColors.mutedForeground,
+                          color: ThemeHelper.getMutedForeground(context),
                           fontWeight: FontWeight.w500,
                         ),
                         maxLines: 1,
@@ -616,12 +618,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.secondary, AppColors.secondary.withOpacity(0.8)],
+                      colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context).withOpacity(0.8)],
                     ),
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.secondary.withOpacity(0.3),
+                        color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                         blurRadius: 4,
                         offset: const Offset(0, 2),
                       ),
@@ -664,18 +666,18 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
           style: GoogleFonts.inter(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: AppColors.foreground,
+            color: ThemeHelper.getForegroundColor(context),
           ),
         ),
         const SizedBox(height: 20),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.card,
-            border: Border.all(color: AppColors.border.withOpacity(0.5)),
+            color: ThemeHelper.getCardColor(context),
+            border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: AppColors.card.withOpacity(0.3),
+                color: ThemeHelper.getCardColor(context).withOpacity(0.3),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -687,15 +689,23 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 icon: Icons.notifications,
                 title: 'Уведомления',
                 subtitle: 'Настроить оповещения',
-                color: AppColors.primary,
+                color: ThemeHelper.getPrimaryColor(context),
                 onTap: _showNotificationsSettings,
+              ),
+              _buildModernDivider(),
+              _buildModernSettingsItem(
+                icon: Icons.dark_mode,
+                title: 'Тема',
+                subtitle: ThemeService.getThemeModeName(),
+                color: ThemeHelper.getPrimaryColor(context),
+                onTap: _showThemeSelector,
               ),
               _buildModernDivider(),
               _buildModernSettingsItem(
                 icon: Icons.security,
                 title: 'Безопасность',
                 subtitle: 'Изменить пароль',
-                color: AppColors.secondary,
+                color: ThemeHelper.getPrimaryColor(context),
                 onTap: _showSecuritySettings,
               ),
               _buildModernDivider(),
@@ -703,7 +713,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 icon: Icons.help,
                 title: 'Помощь',
                 subtitle: 'Частые вопросы',
-                color: AppColors.mutedForeground,
+                color: ThemeHelper.getMutedForeground(context),
                 onTap: _showHelpDialog,
               ),
               _buildModernDivider(),
@@ -711,7 +721,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 icon: Icons.logout,
                 title: 'Выйти',
                 subtitle: 'Выйти из аккаунта',
-                color: AppColors.destructive,
+                color: ThemeHelper.getDestructive(context),
                 onTap: _showLogoutDialog,
               ),
             ],
@@ -769,7 +779,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                       style: GoogleFonts.inter(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.foreground,
+                        color: ThemeHelper.getForegroundColor(context),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -777,7 +787,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                       subtitle,
                       style: GoogleFonts.inter(
                         fontSize: 14,
-                        color: AppColors.mutedForeground,
+                        color: ThemeHelper.getMutedForeground(context),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -788,12 +798,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: AppColors.input,
+                  color: ThemeHelper.getInputColor(context),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
                   Icons.chevron_right,
-                  color: AppColors.mutedForeground,
+                  color: ThemeHelper.getMutedForeground(context),
                   size: 18,
                 ),
               ),
@@ -812,8 +822,8 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
         gradient: LinearGradient(
           colors: [
             Colors.transparent,
-            AppColors.border.withOpacity(0.5),
-            AppColors.border.withOpacity(0.5),
+            ThemeHelper.getBorderColor(context).withOpacity(0.5),
+            ThemeHelper.getBorderColor(context).withOpacity(0.5),
             Colors.transparent,
           ],
         ),
@@ -830,7 +840,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
           style: GoogleFonts.inter(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: AppColors.foreground,
+            color: ThemeHelper.getForegroundColor(context),
           ),
         ),
         const SizedBox(height: 20),
@@ -842,15 +852,15 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                AppColors.primary.withOpacity(0.05),
-                AppColors.secondary.withOpacity(0.02),
+                ThemeHelper.getPrimaryColor(context).withOpacity(0.05),
+                ThemeHelper.getPrimaryColor(context).withOpacity(0.02),
               ],
             ),
-            border: Border.all(color: AppColors.border.withOpacity(0.5)),
+            border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: AppColors.card.withOpacity(0.3),
+                color: ThemeHelper.getCardColor(context).withOpacity(0.3),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -863,12 +873,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 height: 80,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [AppColors.primary, AppColors.secondary],
+                    colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context)],
                   ),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withOpacity(0.3),
+                      color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
                       blurRadius: 12,
                       offset: const Offset(0, 6),
                     ),
@@ -886,7 +896,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 style: GoogleFonts.inter(
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.foreground,
+                  color: ThemeHelper.getForegroundColor(context),
                   letterSpacing: -1,
                 ),
               ),
@@ -894,7 +904,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: ThemeHelper.getPrimaryColor(context).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -902,7 +912,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.primary,
+                    color: ThemeHelper.getPrimaryColor(context),
                   ),
                 ),
               ),
@@ -911,7 +921,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 'Система учета посещаемости студентов для образовательных учреждений. Помогает кураторам отслеживать посещаемость и формировать отчеты.',
                 style: GoogleFonts.inter(
                   fontSize: 16,
-                  color: AppColors.mutedForeground,
+                  color: ThemeHelper.getMutedForeground(context),
                   height: 1.6,
                   fontWeight: FontWeight.w500,
                 ),
@@ -924,14 +934,14 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   _buildModernActionButton(
                     icon: Icons.privacy_tip,
                     label: 'Политика',
-                    color: AppColors.primary,
+                    color: ThemeHelper.getPrimaryColor(context),
                     onTap: () => _launchURL('https://example.com/privacy'),
                   ),
                   const SizedBox(width: 16),
                   _buildModernActionButton(
                     icon: Icons.description,
                     label: 'Условия',
-                    color: AppColors.secondary,
+                    color: ThemeHelper.getPrimaryColor(context),
                     onTap: () => _launchURL('https://example.com/terms'),
                   ),
                 ],
@@ -1018,7 +1028,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             child: Text(
               'Отмена',
               style: GoogleFonts.inter(
-                color: AppColors.mutedForeground,
+                color: ThemeHelper.getMutedForeground(context),
               ),
             ),
           ),
@@ -1042,8 +1052,8 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.destructive,
-              foregroundColor: AppColors.destructiveForeground,
+              backgroundColor: ThemeHelper.getDestructive(context),
+              foregroundColor: ThemeHelper.getDestructive(context),
             ),
             child: Text(
               'Выйти',
@@ -1106,7 +1116,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     'Получать уведомления о посещаемости',
                     style: GoogleFonts.inter(
                       fontSize: 14,
-                      color: AppColors.mutedForeground,
+                      color: ThemeHelper.getMutedForeground(context),
                     ),
                   ),
                   value: _notificationsEnabled,
@@ -1116,7 +1126,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     });
                     this.setState(() {});
                   },
-                  activeColor: AppColors.primary,
+                  activeColor: ThemeHelper.getPrimaryColor(context),
                 ),
                 const SizedBox(height: 16),
                 SwitchListTile(
@@ -1131,14 +1141,60 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     'Получать отчеты на email',
                     style: GoogleFonts.inter(
                       fontSize: 14,
-                      color: AppColors.mutedForeground,
+                      color: ThemeHelper.getMutedForeground(context),
                     ),
                   ),
                   value: false,
                   onChanged: (value) {
                     setState(() {});
                   },
-                  activeColor: AppColors.primary,
+                  activeColor: ThemeHelper.getPrimaryColor(context),
+                ),
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: ThemeHelper.getPrimaryColor(context).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.schedule,
+                        color: ThemeHelper.getPrimaryColor(context),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Напоминание о посещаемости',
+                              style: GoogleFonts.inter(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: ThemeHelper.getForegroundColor(context),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Ежедневно в 8:35',
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                color: ThemeHelper.getMutedForeground(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.notifications_active,
+                        color: ThemeHelper.getPrimaryColor(context),
+                        size: 20,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             );
@@ -1150,7 +1206,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             child: Text(
               'Закрыть',
               style: GoogleFonts.inter(
-                color: AppColors.mutedForeground,
+                color: ThemeHelper.getMutedForeground(context),
               ),
             ),
           ),
@@ -1178,7 +1234,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               'Email: ${_user?.email ?? ''}',
               style: GoogleFonts.inter(
                 fontSize: 14,
-                color: AppColors.mutedForeground,
+                color: ThemeHelper.getMutedForeground(context),
               ),
             ),
             const SizedBox(height: 16),
@@ -1186,7 +1242,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               'Последний вход: $_lastLogin',
               style: GoogleFonts.inter(
                 fontSize: 14,
-                color: AppColors.mutedForeground,
+                color: ThemeHelper.getMutedForeground(context),
               ),
             ),
             const SizedBox(height: 24),
@@ -1196,7 +1252,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 _showPasswordResetDialog();
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: ThemeHelper.getPrimaryColor(context),
                 foregroundColor: Colors.white,
                 minimumSize: const Size(double.infinity, 48),
               ),
@@ -1215,7 +1271,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             child: Text(
               'Закрыть',
               style: GoogleFonts.inter(
-                color: AppColors.mutedForeground,
+                color: ThemeHelper.getMutedForeground(context),
               ),
             ),
           ),
@@ -1244,7 +1300,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               'Введите email для отправки ссылки сброса пароля:',
               style: GoogleFonts.inter(
                 fontSize: 14,
-                color: AppColors.mutedForeground,
+                color: ThemeHelper.getMutedForeground(context),
               ),
             ),
             const SizedBox(height: 16),
@@ -1265,7 +1321,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             child: Text(
               'Отмена',
               style: GoogleFonts.inter(
-                color: AppColors.mutedForeground,
+                color: ThemeHelper.getMutedForeground(context),
               ),
             ),
           ),
@@ -1279,7 +1335,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text('Ссылка для сброса пароля отправлена на email'),
-                    backgroundColor: AppColors.success,
+                    backgroundColor: ThemeHelper.getSuccess(context),
                   ),
                 );
               } catch (e) {
@@ -1292,7 +1348,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: ThemeHelper.getPrimaryColor(context),
               foregroundColor: Colors.white,
             ),
             child: Text(
@@ -1345,7 +1401,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 style: GoogleFonts.inter(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.foreground,
+                  color: ThemeHelper.getForegroundColor(context),
                 ),
               ),
               const SizedBox(height: 8),
@@ -1353,7 +1409,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 'Email: support@visiting.app\nТелефон: +7 (999) 123-45-67',
                 style: GoogleFonts.inter(
                   fontSize: 14,
-                  color: AppColors.mutedForeground,
+                  color: ThemeHelper.getMutedForeground(context),
                 ),
               ),
             ],
@@ -1365,7 +1421,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             child: Text(
               'Закрыть',
               style: GoogleFonts.inter(
-                color: AppColors.mutedForeground,
+                color: ThemeHelper.getMutedForeground(context),
               ),
             ),
           ),
@@ -1385,7 +1441,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             style: GoogleFonts.inter(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: AppColors.foreground,
+              color: ThemeHelper.getForegroundColor(context),
             ),
           ),
           const SizedBox(height: 4),
@@ -1393,7 +1449,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             answer,
             style: GoogleFonts.inter(
               fontSize: 13,
-              color: AppColors.mutedForeground,
+              color: ThemeHelper.getMutedForeground(context),
             ),
           ),
         ],
@@ -1434,7 +1490,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
           'Функция "$feature" будет доступна в следующих версиях приложения.',
           style: GoogleFonts.inter(
             fontSize: 14,
-            color: AppColors.mutedForeground,
+            color: ThemeHelper.getMutedForeground(context),
           ),
         ),
         actions: [
@@ -1443,7 +1499,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             child: Text(
               'Ок',
               style: GoogleFonts.inter(
-                color: AppColors.primary,
+                color: ThemeHelper.getPrimaryColor(context),
               ),
             ),
           ),
@@ -1476,7 +1532,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
   void _showImagePickerOptions() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.card,
+      backgroundColor: ThemeHelper.getCardColor(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1490,7 +1546,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               style: GoogleFonts.inter(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.foreground,
+                color: ThemeHelper.getForegroundColor(context),
               ),
             ),
             const SizedBox(height: 20),
@@ -1517,7 +1573,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   _buildImagePickerOption(
                     icon: Icons.delete,
                     label: 'Удалить',
-                    color: AppColors.destructive,
+                    color: ThemeHelper.getDestructive(context),
                     onTap: () {
                       Navigator.of(context).pop();
                       _deleteProfileImage();
@@ -1538,7 +1594,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     required VoidCallback onTap,
     Color? color,
   }) {
-    final optionColor = color ?? AppColors.primary;
+    final optionColor = color ?? ThemeHelper.getPrimaryColor(context);
     
     return GestureDetector(
       onTap: onTap,
@@ -1572,7 +1628,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             style: GoogleFonts.inter(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.foreground,
+              color: ThemeHelper.getForegroundColor(context),
             ),
           ),
         ],
@@ -1636,7 +1692,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Фото профиля обновлено'),
-            backgroundColor: AppColors.success,
+            backgroundColor: ThemeHelper.getSuccess(context),
           ),
         );
       }
@@ -1674,7 +1730,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Фото профиля удалено'),
-            backgroundColor: AppColors.success,
+            backgroundColor: ThemeHelper.getSuccess(context),
           ),
         );
       }
@@ -1688,5 +1744,130 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
         );
       }
     }
+  }
+
+  void _showThemeSelector() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Выберите тему',
+          style: GoogleFonts.inter(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildThemeOption(
+              icon: Icons.light_mode,
+              title: 'Светлая',
+              subtitle: 'Яркая тема для дневного использования',
+              themeMode: ThemeMode.light,
+            ),
+            _buildThemeOption(
+              icon: Icons.dark_mode,
+              title: 'Темная',
+              subtitle: 'Темная тема для комфортного использования вечером',
+              themeMode: ThemeMode.dark,
+            ),
+            _buildThemeOption(
+              icon: Icons.brightness_auto,
+              title: 'Системная',
+              subtitle: 'Использовать системные настройки',
+              themeMode: ThemeMode.system,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'Отмена',
+              style: GoogleFonts.inter(
+                color: ThemeHelper.getMutedForeground(context),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildThemeOption({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required ThemeMode themeMode,
+  }) {
+    final currentTheme = ThemeService.getThemeMode();
+    final isSelected = currentTheme == themeMode;
+    
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () async {
+          await ThemeService.setThemeMode(themeMode);
+          Navigator.of(context).pop();
+          setState(() {});
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: isSelected 
+                        ? [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context).withOpacity(0.7)]
+                        : [Colors.grey.shade400, Colors.grey.shade300],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(
+                  icon,
+                  color: Colors.white,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.inter(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (isSelected)
+                Icon(
+                  Icons.check_circle,
+                  color: ThemeHelper.getPrimaryColor(context),
+                  size: 24,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

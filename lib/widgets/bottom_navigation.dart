@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../constants/app_colors.dart';
+import '../utils/theme_helper.dart';
 
 class BottomNavigation extends StatelessWidget {
   final int selectedIndex;
@@ -17,9 +17,9 @@ class BottomNavigation extends StatelessWidget {
     return Container(
       height: 64,
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: ThemeHelper.getBackground(context),
         border: Border(
-          top: BorderSide(color: AppColors.border),
+          top: BorderSide(color: ThemeHelper.getBorderColor(context)),
         ),
       ),
       child: Row(
@@ -86,14 +86,14 @@ class _NavItem extends StatelessWidget {
           Icon(
             icon,
             size: 24,
-            color: isActive ? AppColors.primary : AppColors.mutedForeground,
+            color: isActive ? ThemeHelper.getPrimaryColor(context) : ThemeHelper.getMutedForeground(context),
           ),
           const SizedBox(height: 4),
           Text(
             label,
             style: GoogleFonts.inter(
               fontSize: 10,
-              color: isActive ? AppColors.primary : AppColors.mutedForeground,
+              color: isActive ? ThemeHelper.getPrimaryColor(context) : ThemeHelper.getMutedForeground(context),
             ),
           ),
         ],

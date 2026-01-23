@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../constants/app_colors.dart';
+import '../utils/theme_helper.dart';
 
 class SummaryCard extends StatelessWidget {
   final int attendancePercentage;
@@ -19,8 +19,16 @@ class SummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(AppColors.radiusLg),
+        color: ThemeHelper.getCardColor(context),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: ThemeHelper.getBorderColor(context)),
+        boxShadow: [
+          BoxShadow(
+            color: ThemeHelper.getPrimaryColor(context).withValues(alpha: 0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,7 +44,7 @@ class SummaryCard extends StatelessWidget {
                       'Посещаемость за неделю',
                       style: GoogleFonts.inter(
                         fontSize: 14,
-                        color: AppColors.primaryForeground.withOpacity(0.9),
+                        color: ThemeHelper.getMutedForeground(context),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -45,7 +53,7 @@ class SummaryCard extends StatelessWidget {
                       style: GoogleFonts.inter(
                         fontSize: 32,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primaryForeground,
+                        color: ThemeHelper.getForegroundColor(context),
                       ),
                     ),
                   ],
@@ -55,12 +63,12 @@ class SummaryCard extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryForeground.withOpacity(0.2),
+                  color: ThemeHelper.getPrimaryColor(context).withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.trending_up,
-                  color: AppColors.primaryForeground,
+                  color: ThemeHelper.getPrimaryColor(context),
                   size: 18,
                 ),
               ),
@@ -72,11 +80,13 @@ class SummaryCard extends StatelessWidget {
               _StatPill(
                 icon: Icons.check_circle,
                 text: '$presentCount присутствуют',
+                isSuccess: true,
               ),
               const SizedBox(width: 12),
               _StatPill(
                 icon: Icons.cancel,
                 text: '$absentCount отсутствуют',
+                isSuccess: false,
               ),
             ],
           ),
@@ -89,10 +99,12 @@ class SummaryCard extends StatelessWidget {
 class _StatPill extends StatelessWidget {
   final IconData icon;
   final String text;
+  final bool isSuccess;
 
   const _StatPill({
     required this.icon,
     required this.text,
+    this.isSuccess = true,
   });
 
   @override
@@ -100,15 +112,19 @@ class _StatPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.primaryForeground.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(AppColors.radiusMd),
+        color: isSuccess 
+            ? ThemeHelper.getSuccess(context).withValues(alpha: 0.1)
+            : ThemeHelper.getDestructive(context).withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             icon,
-            color: AppColors.primaryForeground,
+            color: isSuccess 
+                ? ThemeHelper.getSuccess(context)
+                : ThemeHelper.getDestructive(context),
             size: 14,
           ),
           const SizedBox(width: 6),
@@ -116,7 +132,9 @@ class _StatPill extends StatelessWidget {
             text,
             style: GoogleFonts.inter(
               fontSize: 12,
-              color: AppColors.primaryForeground,
+              color: isSuccess 
+                  ? ThemeHelper.getSuccess(context)
+                  : ThemeHelper.getDestructive(context),
             ),
           ),
         ],
@@ -151,9 +169,9 @@ class ScheduleItem extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.card,
-          border: Border.all(color: AppColors.border),
-          borderRadius: BorderRadius.circular(AppColors.radiusMd),
+          color: ThemeHelper.getCardColor(context),
+          border: Border.all(color: ThemeHelper.getBorderColor(context)),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           children: [
@@ -166,14 +184,14 @@ class ScheduleItem extends StatelessWidget {
                     style: GoogleFonts.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.foreground,
+                      color: ThemeHelper.getForegroundColor(context),
                     ),
                   ),
                   Text(
                     day,
                     style: GoogleFonts.inter(
                       fontSize: 12,
-                      color: AppColors.mutedForeground,
+                      color: ThemeHelper.getMutedForeground(context),
                     ),
                   ),
                 ],
@@ -189,7 +207,7 @@ class ScheduleItem extends StatelessWidget {
                     style: GoogleFonts.inter(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.foreground,
+                      color: ThemeHelper.getForegroundColor(context),
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -198,14 +216,14 @@ class ScheduleItem extends StatelessWidget {
                       Icon(
                         Icons.calendar_today,
                         size: 12,
-                        color: AppColors.mutedForeground,
+                        color: ThemeHelper.getMutedForeground(context),
                       ),
                       const SizedBox(width: 4),
                       Text(
                         relativeTime,
                         style: GoogleFonts.inter(
                           fontSize: 13,
-                          color: AppColors.mutedForeground,
+                          color: ThemeHelper.getMutedForeground(context),
                         ),
                       ),
                     ],
@@ -216,15 +234,16 @@ class ScheduleItem extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: isActive ? AppColors.primary : AppColors.secondary,
-                borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                color: isActive ? ThemeHelper.getPrimaryColor(context) : ThemeHelper.getCardColor(context),
+                border: Border.all(color: isActive ? ThemeHelper.getPrimaryColor(context) : ThemeHelper.getBorderColor(context)),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Text(
                 'Открыть',
                 style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: isActive ? AppColors.primaryForeground : AppColors.secondaryForeground,
+                  color: isActive ? Colors.white : ThemeHelper.getForegroundColor(context),
                 ),
               ),
             ),
@@ -259,9 +278,9 @@ class ProblematicStudentItem extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.card,
-          border: Border.all(color: AppColors.border),
-          borderRadius: BorderRadius.circular(AppColors.radiusMd),
+          color: ThemeHelper.getCardColor(context),
+          border: Border.all(color: ThemeHelper.getBorderColor(context)),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           children: [
@@ -270,11 +289,11 @@ class ProblematicStudentItem extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.input,
+                color: ThemeHelper.getInputColor(context),
               ),
               child: Icon(
                 Icons.person,
-                color: AppColors.mutedForeground,
+                color: ThemeHelper.getMutedForeground(context),
                 size: 20,
               ),
             ),
@@ -288,7 +307,7 @@ class ProblematicStudentItem extends StatelessWidget {
                     style: GoogleFonts.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.foreground,
+                      color: ThemeHelper.getForegroundColor(context),
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -296,7 +315,7 @@ class ProblematicStudentItem extends StatelessWidget {
                     group,
                     style: GoogleFonts.inter(
                       fontSize: 12,
-                      color: AppColors.mutedForeground,
+                      color: ThemeHelper.getMutedForeground(context),
                     ),
                   ),
                 ],
@@ -306,7 +325,7 @@ class ProblematicStudentItem extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: isWarning ? const Color(0xFFfee2e2) : const Color(0xFFfff7ed),
-                borderRadius: BorderRadius.circular(AppColors.radiusSm),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -314,7 +333,7 @@ class ProblematicStudentItem extends StatelessWidget {
                   Icon(
                     isWarning ? Icons.warning : Icons.access_time,
                     size: 12,
-                    color: isWarning ? AppColors.destructive : AppColors.warning,
+                    color: isWarning ? ThemeHelper.getDestructive(context) : ThemeHelper.getWarning(context),
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -322,7 +341,7 @@ class ProblematicStudentItem extends StatelessWidget {
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: isWarning ? AppColors.destructive : AppColors.warning,
+                      color: isWarning ? ThemeHelper.getDestructive(context) : ThemeHelper.getWarning(context),
                     ),
                   ),
                 ],
@@ -351,23 +370,23 @@ class EmptyState extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(AppColors.radiusMd),
+        color: ThemeHelper.getCardColor(context),
+        border: Border.all(color: ThemeHelper.getBorderColor(context)),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         children: [
           Icon(
             icon ?? Icons.inbox_outlined,
             size: 48,
-            color: AppColors.mutedForeground,
+            color: ThemeHelper.getMutedForeground(context),
           ),
           const SizedBox(height: 12),
           Text(
             message,
             style: GoogleFonts.inter(
               fontSize: 14,
-              color: AppColors.mutedForeground,
+              color: ThemeHelper.getMutedForeground(context),
             ),
             textAlign: TextAlign.center,
           ),
@@ -399,7 +418,7 @@ class SectionHeader extends StatelessWidget {
           style: GoogleFonts.inter(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: AppColors.foreground,
+            color: ThemeHelper.getForegroundColor(context),
           ),
         ),
         GestureDetector(
@@ -408,7 +427,7 @@ class SectionHeader extends StatelessWidget {
             actionText,
             style: GoogleFonts.inter(
               fontSize: 13,
-              color: AppColors.primary,
+              color: ThemeHelper.getPrimaryColor(context),
             ),
           ),
         ),
@@ -431,8 +450,8 @@ class BottomNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.border)),
+        color: ThemeHelper.getBackground(context),
+        border: Border(top: BorderSide(color: ThemeHelper.getBorderColor(context))),
       ),
       child: SafeArea(
         child: Padding(
@@ -479,24 +498,28 @@ class BottomNavigation extends StatelessWidget {
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 24,
-            color: isSelected ? AppColors.primary : AppColors.mutedForeground,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              color: isSelected ? AppColors.primary : AppColors.mutedForeground,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-            ),
-          ),
-        ],
+      child: Builder(
+        builder: (context) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 24,
+                color: isSelected ? ThemeHelper.getPrimaryColor(context) : ThemeHelper.getMutedForeground(context),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  color: isSelected ? ThemeHelper.getPrimaryColor(context) : ThemeHelper.getMutedForeground(context),
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
