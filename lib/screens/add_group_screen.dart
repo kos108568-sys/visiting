@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:io';
+import 'dart:async';
 import '../constants/app_colors.dart';
 import '../models/group.dart';
+import '../models/student.dart';
 import '../services/group_service.dart';
 
 class StudentWithPhoto {
@@ -38,6 +41,9 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
   String _selectedCourse = '1 курс';
   List<StudentWithPhoto> _students = [];
   bool _isLoading = false;
+  String _uploadProgress = '';
+  int _uploadedCount = 0;
+  int _totalToUpload = 0;
 
   final List<String> _departments = [
     'Информационных технологий',
@@ -89,30 +95,55 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
       // Получаем текущих студентов в Firestore
       final currentStudents = await _groupService.getGroupStudents(widget.group!.id).first;
       
+      int updatedPhotos = 0;
+      int addedStudents = 0;
+      int deletedStudents = 0;
+      
       // Удаляем студентов, которых больше нет в списке
       for (var currentStudent in currentStudents) {
         final exists = _students.any((s) => s.name == currentStudent.name);
         if (!exists) {
           await _groupService.deleteStudent(currentStudent.id);
+          deletedStudents++;
         }
       }
       
-      // Добавляем новых студентов с фото
+      // Обновляем существующих студентов и добавляем новых
       for (var studentWithPhoto in _students) {
-        final exists = currentStudents.any((s) => s.name == studentWithPhoto.name);
-        if (!exists) {
-          String? photoUrl;
-          
-          // Загружаем фото если есть локальный путь
-          if (studentWithPhoto.localImagePath != null) {
+        final currentStudent = currentStudents.firstWhere(
+          (s) => s.name == studentWithPhoto.name,
+          orElse: () => Student(id: '', name: '', groupId: '', createdAt: DateTime.now()),
+        );
+        
+        String? photoUrl;
+        
+        // Если есть локальный путь - загружаем новое фото
+        if (studentWithPhoto.localImagePath != null) {
+          try {
             photoUrl = await _uploadStudentPhoto(studentWithPhoto.localImagePath!, studentWithPhoto.name);
-          } else {
-            photoUrl = studentWithPhoto.photoUrl;
+          } catch (e) {
+            print('Error uploading photo for ${studentWithPhoto.name}: $e');
+            photoUrl = studentWithPhoto.photoUrl; // Используем старое фото
           }
-          
+        } else {
+          // Используем существующее фото или null
+          photoUrl = studentWithPhoto.photoUrl;
+        }
+        
+        if (currentStudent.id.isEmpty) {
+          // Новый студент - добавляем
           await _groupService.addStudentToGroupWithPhoto(widget.group!.id, studentWithPhoto.name, photoUrl);
+          addedStudents++;
+        } else {
+          // Существующий студент - обновляем фото если нужно
+          if (photoUrl != null && photoUrl != currentStudent.photoUrl) {
+            await _groupService.updateStudentPhoto(currentStudent.id, photoUrl);
+            updatedPhotos++;
+          }
         }
       }
+      
+      print('Group update summary: $addedStudents added, $deletedStudents deleted, $updatedPhotos photos updated');
     } catch (e) {
       print('Error updating group students: $e');
     }
@@ -120,15 +151,185 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
 
   Future<String?> _uploadStudentPhoto(String imagePath, String studentName) async {
     try {
+      print('Starting photo upload for $studentName from $imagePath');
+      
+      // Проверяем авторизацию пользователя
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        print('Error: User is not authenticated');
+        return null;
+      }
+      print('User is authenticated: ${user.uid}');
+      
+      // Проверяем, что файл существует
+      final file = File(imagePath);
+      if (!await file.exists()) {
+        print('Error: File does not exist at $imagePath');
+        return null;
+      }
+      
+      final fileSize = await file.length();
+      print('File exists, size: $fileSize bytes');
+      
+      // Проверяем размер файла (максимум 5MB)
+      if (fileSize > 5 * 1024 * 1024) {
+        print('Error: File too large (>5MB): $fileSize bytes');
+        return null;
+      }
+      
       final storageRef = FirebaseStorage.instance.ref();
-      final photoRef = storageRef.child('student_photos/${DateTime.now().millisecondsSinceEpoch}_$studentName.jpg');
+      // Используем более простой путь для обратной совместимости
+      final photoRef = storageRef.child('student_photos/${DateTime.now().millisecondsSinceEpoch}_${studentName.replaceAll(' ', '_')}.jpg');
       
-      final uploadTask = photoRef.putFile(File(imagePath));
-      final snapshot = await uploadTask;
+      print('Uploading to Firebase Storage: ${photoRef.fullPath}');
+      print('Storage bucket: ${FirebaseStorage.instance.bucket}');
+      print('User UID: ${user.uid}');
       
-      return await snapshot.ref.getDownloadURL();
+      // Создаем метаданные с правильным content type
+      final metadata = SettableMetadata(
+        contentType: 'image/jpeg',
+        customMetadata: {
+          'uploaded_by': user.uid,
+          'student_name': studentName,
+          'upload_time': DateTime.now().toIso8601String(),
+          'file_size': fileSize.toString(),
+        },
+      );
+      
+      print('Created metadata: $metadata');
+      
+      // Создаем upload task с таймаутом
+      final uploadTask = photoRef.putFile(file, metadata);
+      
+      print('Starting upload task...');
+      
+      // Добавляем слушатель для отслеживания прогресса
+      uploadTask.snapshotEvents.listen((TaskSnapshot snapshot) {
+        final progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+        print('Upload progress for $studentName: ${progress.toStringAsFixed(1)}% (${snapshot.bytesTransferred}/${snapshot.totalBytes} bytes)');
+        
+        if (snapshot.state == TaskState.error) {
+          print('Upload error state for $studentName');
+        } else if (snapshot.state == TaskState.success) {
+          print('Upload success for $studentName');
+        }
+      });
+      
+      // Ждем завершения загрузки с таймаутом 60 секунд
+      final uploadResult = await uploadTask.timeout(
+        Duration(seconds: 60),
+        onTimeout: () {
+          print('Upload timeout for $studentName after 60 seconds');
+          throw TimeoutException('Upload timeout', Duration(seconds: 60));
+        },
+      );
+      
+      print('Upload completed successfully. Metadata: ${uploadResult.metadata}');
+      print('Upload state: ${uploadResult.state}');
+      
+      // Получаем URL с таймаутом
+      final downloadUrl = await photoRef.getDownloadURL().timeout(
+        Duration(seconds: 15),
+        onTimeout: () {
+          print('Get download URL timeout for $studentName');
+          throw TimeoutException('Get download URL timeout', Duration(seconds: 15));
+        },
+      );
+      
+      print('Photo uploaded successfully. Download URL: $downloadUrl');
+      return downloadUrl;
+      
+    } on FirebaseException catch (e) {
+      print('Firebase error uploading photo for $studentName:');
+      print('  Code: ${e.code}');
+      print('  Message: ${e.message}');
+      print('  Stack trace: ${e.stackTrace}');
+      
+      if (e.code == 'unauthorized') {
+        print('ERROR: Unauthorized access to Firebase Storage.');
+        print('SOLUTION: Check Firebase Storage security rules.');
+        print('CURRENT USER: ${FirebaseAuth.instance.currentUser?.uid}');
+        print('STORAGE BUCKET: ${FirebaseStorage.instance.bucket}');
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('❌ Ошибка доступа к хранилищу Firebase!\n\n'
+                          'Решение:\n'
+                          '1. Откройте Firebase Console\n'
+                          '2. Storage → Rules\n'
+                          '3. Вставьте правила из файла QUICK_FIREBASE_FIX.md\n'
+                          '4. Нажмите Publish'),
+              backgroundColor: Colors.red,
+              duration: Duration(seconds: 8),
+              action: SnackBarAction(
+                label: 'Инструкция',
+                textColor: Colors.white,
+                onPressed: () {
+                  // Здесь можно открыть инструкцию
+                },
+              ),
+            ),
+          );
+        }
+      } else if (e.code == 'object-not-found') {
+        print('ERROR: Firebase Storage bucket not found.');
+        print('SOLUTION: Check Firebase configuration.');
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('❌ Хранилище Firebase не настроено!\n\n'
+                          'Откройте Firebase Console → Storage и включите его'),
+              backgroundColor: Colors.red,
+              duration: Duration(seconds: 6),
+            ),
+          );
+        }
+      } else if (e.code == 'permission-denied') {
+        print('ERROR: Permission denied. Check security rules.');
+        print('SOLUTION: Update firebase.storage.rules and deploy to Firebase.');
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('❌ Доступ запрещен! Проверьте правила безопасности Firebase Storage'),
+              backgroundColor: Colors.red,
+              duration: Duration(seconds: 5),
+            ),
+          );
+        }
+      } else if (e.code == 'retry-limit-exceeded') {
+        print('ERROR: Retry limit exceeded. Check network connection.');
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('❌ Превышен лимит попыток. Проверьте интернет соединение'),
+              backgroundColor: Colors.orange,
+              duration: Duration(seconds: 4),
+            ),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('❌ Ошибка Firebase: ${e.message}'),
+              backgroundColor: Colors.red,
+              duration: Duration(seconds: 4),
+            ),
+          );
+        }
+      }
+      
+      return null;
+    } on TimeoutException catch (e) {
+      print('Timeout uploading photo for $studentName: ${e.message}');
+      return null;
     } catch (e) {
-      print('Error uploading photo: $e');
+      print('Unexpected error uploading photo for $studentName: $e');
+      print('Stack trace: ${StackTrace.current}');
       return null;
     }
   }
@@ -753,7 +954,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
           onTap: _isLoading ? null : _saveGroup,
           child: Center(
             child: _isLoading
-                ? Row(
+                ? Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       SizedBox(
@@ -766,15 +967,28 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(height: 8),
                       Text(
-                        'Сохранение...',
+                        _uploadProgress.isNotEmpty 
+                            ? _uploadProgress 
+                            : 'Сохранение...',
                         style: GoogleFonts.inter(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
+                        textAlign: TextAlign.center,
                       ),
+                      if (_totalToUpload > 0) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          '$_uploadedCount/$_totalToUpload фото',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ],
                     ],
                   )
                 : Row(
@@ -827,7 +1041,7 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
           department: _selectedDepartment,
         );
         
-        // Обновляем студентов
+        // Обновляем студентов с фото
         await _updateGroupStudents();
         
         if (mounted) {
@@ -841,29 +1055,75 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
         }
       } else {
         // Создание новой группы
-        final groupId = await _groupService.createGroupWithStudents(
+        final groupId = await _groupService.createGroup(
           name: _nameController.text.trim(),
           description: '${_selectedDepartment}, ${_selectedCourse}',
           department: _selectedDepartment,
-          students: _students.map((s) => s.name).toList(),
         );
         
-        // Загружаем фото студентов
+        // Добавляем студентов с фото
+        int uploadedPhotos = 0;
+        int totalPhotos = _students.where((s) => s.localImagePath != null).length;
+        
+        // Обновляем UI для показа прогресса
+        setState(() {
+          _uploadProgress = 'Загрузка фото студентов...';
+          _uploadedCount = 0;
+          _totalToUpload = totalPhotos;
+        });
+        
+        // Используем Future.wait для параллельной загрузки фото
+        final futures = <Future<void>>[];
+        
         for (var studentWithPhoto in _students) {
-          if (studentWithPhoto.localImagePath != null) {
-            final photoUrl = await _uploadStudentPhoto(studentWithPhoto.localImagePath!, studentWithPhoto.name);
-            if (photoUrl != null) {
-              // Обновляем фото студента
-              // TODO: Реализовать обновление фото студента
+          futures.add(() async {
+            try {
+              String? photoUrl;
+              
+              // Загружаем фото если есть локальный путь
+              if (studentWithPhoto.localImagePath != null) {
+                photoUrl = await _uploadStudentPhoto(studentWithPhoto.localImagePath!, studentWithPhoto.name);
+                if (photoUrl != null) {
+                  uploadedPhotos++;
+                  setState(() {
+                    _uploadedCount = uploadedPhotos;
+                    _uploadProgress = 'Загружено фото: $_uploadedCount/$_totalToUpload';
+                  });
+                }
+              } else {
+                photoUrl = studentWithPhoto.photoUrl;
+              }
+              
+              // Создаем студента с фото
+              await _groupService.addStudentToGroupWithPhoto(groupId, studentWithPhoto.name, photoUrl);
+            } catch (e) {
+              print('Error adding student ${studentWithPhoto.name}: $e');
+              // Продолжаем добавление других студентов
             }
-          }
+          }());
         }
         
+        // Ждем завершения всех загрузок
+        await Future.wait(futures);
+        
+        // Сбрасываем прогресс
+        setState(() {
+          _uploadProgress = '';
+          _uploadedCount = 0;
+          _totalToUpload = 0;
+        });
+        
         if (mounted) {
+          String message = 'Группа успешно создана';
+          if (totalPhotos > 0) {
+            message += ' (загружено фото: $uploadedPhotos/$totalPhotos)';
+          }
+          
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Группа успешно создана'),
+              content: Text(message),
               backgroundColor: AppColors.success,
+              duration: Duration(seconds: totalPhotos > 0 ? 4 : 2),
             ),
           );
           Navigator.of(context).pop();
@@ -882,6 +1142,9 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
+          _uploadProgress = '';
+          _uploadedCount = 0;
+          _totalToUpload = 0;
         });
       }
     }

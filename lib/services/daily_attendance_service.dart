@@ -33,8 +33,9 @@ class DailyAttendanceService {
   Future<void> saveAttendanceForGroup(
     String groupId,
     Map<String, AttendanceStatus> studentStatuses,
-    DateTime date,
-  ) async {
+    DateTime date, {
+    Map<String, String?>? absenceReasons,
+  }) async {
     try {
       final dateString = _formatDate(date);
       print('Saving attendance for date: $dateString (original date: $date)');
@@ -55,6 +56,7 @@ class DailyAttendanceService {
         groupId: groupId,
         date: dateString,
         studentStatuses: studentStatusesMap,
+        absenceReasons: absenceReasons ?? {},
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       );

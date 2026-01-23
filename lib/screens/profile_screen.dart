@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
 import '../constants/app_colors.dart';
 import '../services/group_service.dart';
 import '../models/group.dart';
 import '../widgets/bottom_navigation.dart';
+import 'group_details_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -23,6 +29,11 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
   int _totalStudents = 0;
   int _totalGroups = 0;
   String _lastLogin = '';
+  String _appVersion = '1.0.0';
+  bool _notificationsEnabled = true;
+  String? _profileImageUrl;
+  final ImagePicker _imagePicker = ImagePicker();
+  bool _isUploading = false;
   
   @override
   void initState() {
@@ -65,6 +76,17 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
       // Получаем время последнего входа (имитация)
       final now = DateTime.now();
       _lastLogin = '${now.day}.${now.month}.${now.year} в ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+      
+      // Получаем версию приложения
+      try {
+        final packageInfo = await PackageInfo.fromPlatform();
+        _appVersion = '${packageInfo.version} (${packageInfo.buildNumber})';
+      } catch (e) {
+        print('Error getting package info: $e');
+      }
+      
+      // Загружаем фото профиля
+      await _loadProfileImage();
       
     } catch (e) {
       print('Error loading user data: $e');
@@ -155,44 +177,73 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
         children: [
           Stack(
             children: [
-              Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.primary, width: 3),
-                  gradient: LinearGradient(
-                    colors: [AppColors.primary, AppColors.secondary],
-                  ),
-                ),
+              GestureDetector(
+                onTap: _showImagePickerOptions,
                 child: Container(
-                  margin: const EdgeInsets.all(3),
+                  width: 100,
+                  height: 100,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.background,
+                    border: Border.all(color: AppColors.primary, width: 3),
+                    gradient: LinearGradient(
+                      colors: [AppColors.primary, AppColors.secondary],
+                    ),
                   ),
-                  child: Icon(
-                    Icons.person,
-                    color: AppColors.primary,
-                    size: 50,
+                  child: Container(
+                    margin: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.background,
+                    ),
+                    child: _isUploading
+                        ? Center(
+                            child: CircularProgressIndicator(
+                              color: AppColors.primary,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : _profileImageUrl != null
+                            ? ClipOval(
+                                child: Image.network(
+                                  _profileImageUrl!,
+                                  width: 94,
+                                  height: 94,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Icon(
+                                      Icons.person,
+                                      color: AppColors.primary,
+                                      size: 50,
+                                    );
+                                  },
+                                ),
+                              )
+                            : Icon(
+                                Icons.person,
+                                color: AppColors.primary,
+                                size: 50,
+                              ),
                   ),
                 ),
               ),
               Positioned(
                 bottom: 0,
                 right: 0,
-                child: Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.success,
-                    border: Border.all(color: AppColors.background, width: 2),
-                  ),
-                  child: Icon(
-                    Icons.check,
-                    color: Colors.white,
-                    size: 16,
+                child: GestureDetector(
+                  onTap: _showImagePickerOptions,
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.primary,
+                      border: Border.all(color: AppColors.background, width: 2),
+                    ),
+                    child: Icon(
+                      Icons.camera_alt,
+                      color: Colors.white,
+                      size: 16,
+                    ),
                   ),
                 ),
               ),
@@ -502,7 +553,11 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () {
-            // TODO: Navigate to group details
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => GroupDetailsScreen(group: group),
+              ),
+            );
           },
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -633,9 +688,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 title: 'Уведомления',
                 subtitle: 'Настроить оповещения',
                 color: AppColors.primary,
-                onTap: () {
-                  // TODO: Navigate to notifications settings
-                },
+                onTap: _showNotificationsSettings,
               ),
               _buildModernDivider(),
               _buildModernSettingsItem(
@@ -643,9 +696,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 title: 'Безопасность',
                 subtitle: 'Изменить пароль',
                 color: AppColors.secondary,
-                onTap: () {
-                  // TODO: Navigate to security settings
-                },
+                onTap: _showSecuritySettings,
               ),
               _buildModernDivider(),
               _buildModernSettingsItem(
@@ -653,9 +704,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 title: 'Помощь',
                 subtitle: 'Частые вопросы',
                 color: AppColors.mutedForeground,
-                onTap: () {
-                  // TODO: Navigate to help
-                },
+                onTap: _showHelpDialog,
               ),
               _buildModernDivider(),
               _buildModernSettingsItem(
@@ -849,7 +898,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'Версия 1.0.0',
+                  'Версия $_appVersion',
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -876,12 +925,14 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     icon: Icons.privacy_tip,
                     label: 'Политика',
                     color: AppColors.primary,
+                    onTap: () => _launchURL('https://example.com/privacy'),
                   ),
                   const SizedBox(width: 16),
                   _buildModernActionButton(
                     icon: Icons.description,
                     label: 'Условия',
                     color: AppColors.secondary,
+                    onTap: () => _launchURL('https://example.com/terms'),
                   ),
                 ],
               ),
@@ -896,12 +947,13 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     required IconData icon,
     required String label,
     required Color color,
+    VoidCallback? onTap,
   }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () {
-          // TODO: Show privacy policy or terms
+        onTap: onTap ?? () {
+          _showComingSoonDialog(label);
         },
         borderRadius: BorderRadius.circular(12),
         child: Container(
@@ -1023,6 +1075,618 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
       case 3: // Профиль
         // Already on profile
         break;
+    }
+  }
+
+  void _showNotificationsSettings() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Настройки уведомлений',
+          style: GoogleFonts.inter(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: StatefulBuilder(
+          builder: (context, setState) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SwitchListTile(
+                  title: Text(
+                    'Push-уведомления',
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Получать уведомления о посещаемости',
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      color: AppColors.mutedForeground,
+                    ),
+                  ),
+                  value: _notificationsEnabled,
+                  onChanged: (value) {
+                    setState(() {
+                      _notificationsEnabled = value;
+                    });
+                    this.setState(() {});
+                  },
+                  activeColor: AppColors.primary,
+                ),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  title: Text(
+                    'Email-уведомления',
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Получать отчеты на email',
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      color: AppColors.mutedForeground,
+                    ),
+                  ),
+                  value: false,
+                  onChanged: (value) {
+                    setState(() {});
+                  },
+                  activeColor: AppColors.primary,
+                ),
+              ],
+            );
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'Закрыть',
+              style: GoogleFonts.inter(
+                color: AppColors.mutedForeground,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSecuritySettings() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Безопасность',
+          style: GoogleFonts.inter(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Email: ${_user?.email ?? ''}',
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                color: AppColors.mutedForeground,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Последний вход: $_lastLogin',
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                color: AppColors.mutedForeground,
+              ),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                _showPasswordResetDialog();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(double.infinity, 48),
+              ),
+              child: Text(
+                'Сменить пароль',
+                style: GoogleFonts.inter(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'Закрыть',
+              style: GoogleFonts.inter(
+                color: AppColors.mutedForeground,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showPasswordResetDialog() {
+    final emailController = TextEditingController(text: _user?.email ?? '');
+    
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Сброс пароля',
+          style: GoogleFonts.inter(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Введите email для отправки ссылки сброса пароля:',
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                color: AppColors.mutedForeground,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: emailController,
+              decoration: InputDecoration(
+                labelText: 'Email',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'Отмена',
+              style: GoogleFonts.inter(
+                color: AppColors.mutedForeground,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              try {
+                await FirebaseAuth.instance.sendPasswordResetEmail(
+                  email: emailController.text,
+                );
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Ссылка для сброса пароля отправлена на email'),
+                    backgroundColor: AppColors.success,
+                  ),
+                );
+              } catch (e) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Ошибка: ${e.toString()}'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(
+              'Отправить',
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showHelpDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Помощь',
+          style: GoogleFonts.inter(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHelpItem(
+                'Как добавить группу?',
+                'Перейдите на вкладку "Группы" и нажмите кнопку "+" в правом нижнем углу.',
+              ),
+              _buildHelpItem(
+                'Как отметить посещаемость?',
+                'Выберите группу на вкладке "Группы", затем нажмите "Отметить посещаемость".',
+              ),
+              _buildHelpItem(
+                'Как экспортировать отчет?',
+                'На вкладке "Отчеты" выберите период и нажмите "Экспорт в Excel".',
+              ),
+              _buildHelpItem(
+                'Как изменить данные студента?',
+                'В группе нажмите на студента и выберите "Редактировать".',
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Поддержка:',
+                style: GoogleFonts.inter(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.foreground,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Email: support@visiting.app\nТелефон: +7 (999) 123-45-67',
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  color: AppColors.mutedForeground,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'Закрыть',
+              style: GoogleFonts.inter(
+                color: AppColors.mutedForeground,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHelpItem(String question, String answer) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            question,
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.foreground,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            answer,
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              color: AppColors.mutedForeground,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _launchURL(String url) async {
+    try {
+      final uri = Uri.parse(url);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        throw Exception('Не удалось открыть ссылку: $url');
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Ошибка: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  void _showComingSoonDialog(String feature) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Скоро',
+          style: GoogleFonts.inter(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Text(
+          'Функция "$feature" будет доступна в следующих версиях приложения.',
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            color: AppColors.mutedForeground,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'Ок',
+              style: GoogleFonts.inter(
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _loadProfileImage() async {
+    if (_user == null) return;
+    
+    try {
+      final storageRef = FirebaseStorage.instance
+          .ref()
+          .child('profile_images/${_user.uid}.jpg');
+      
+      final downloadUrl = await storageRef.getDownloadURL();
+      
+      if (mounted) {
+        setState(() {
+          _profileImageUrl = downloadUrl;
+        });
+      }
+    } catch (e) {
+      // Фото еще не загружено, это нормально
+      print('Profile image not found: $e');
+    }
+  }
+
+  void _showImagePickerOptions() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Фото профиля',
+              style: GoogleFonts.inter(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.foreground,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _buildImagePickerOption(
+                  icon: Icons.camera_alt,
+                  label: 'Камера',
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    _pickImage(ImageSource.camera);
+                  },
+                ),
+                _buildImagePickerOption(
+                  icon: Icons.photo_library,
+                  label: 'Галерея',
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    _pickImage(ImageSource.gallery);
+                  },
+                ),
+                if (_profileImageUrl != null)
+                  _buildImagePickerOption(
+                    icon: Icons.delete,
+                    label: 'Удалить',
+                    color: AppColors.destructive,
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      _deleteProfileImage();
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImagePickerOption({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
+    final optionColor = color ?? AppColors.primary;
+    
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [optionColor, optionColor.withOpacity(0.7)],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: optionColor.withOpacity(0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Icon(
+              icon,
+              color: Colors.white,
+              size: 28,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.foreground,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    if (_user == null) return;
+    
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+      
+      if (image != null) {
+        await _uploadProfileImage(image);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ошибка при выборе фото: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _uploadProfileImage(XFile image) async {
+    if (_user == null) return;
+    
+    setState(() {
+      _isUploading = true;
+    });
+    
+    try {
+      final storageRef = FirebaseStorage.instance
+          .ref()
+          .child('profile_images/${_user.uid}.jpg');
+      
+      final uploadTask = storageRef.putFile(File(image.path));
+      
+      uploadTask.snapshotEvents.listen((event) {
+        // Можно добавить прогресс-бар здесь
+      });
+      
+      await uploadTask;
+      final downloadUrl = await storageRef.getDownloadURL();
+      
+      if (mounted) {
+        setState(() {
+          _profileImageUrl = downloadUrl;
+          _isUploading = false;
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Фото профиля обновлено'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isUploading = false;
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ошибка при загрузке фото: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteProfileImage() async {
+    if (_user == null) return;
+    
+    try {
+      final storageRef = FirebaseStorage.instance
+          .ref()
+          .child('profile_images/${_user.uid}.jpg');
+      
+      await storageRef.delete();
+      
+      if (mounted) {
+        setState(() {
+          _profileImageUrl = null;
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Фото профиля удалено'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ошибка при удалении фото: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 }

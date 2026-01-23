@@ -1,0 +1,64 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Правила для фото студентов
+    match /student_photos/{userId}/{allPaths=**} {
+      // Только авторизованные пользователи могут читать свои фото
+      allow read: if request.auth != null && request.auth.uid == userId;
+      
+      // Только авторизованные пользователи могут загружать свои фото
+      allow write: if request.auth != null && request.auth.uid == userId;
+      
+      // Ограничение размера файла до 5MB
+      allow write: if request.resource.size < 5 * 1024 * 1024;
+      
+      // Только изображения
+      allow write: if request.resource.matches('.*\\.(jpg|jpeg|png|gif|bmp)$');
+    }
+    
+    // Правила для фото профиля
+    match /profile_images/{userId}/{allPaths=**} {
+      // Только владелец может читать свое фото профиля
+      allow read: if request.auth != null && request.auth.uid == userId;
+      
+      // Только владелец может загружать свое фото профиля
+      allow write: if request.auth != null && request.auth.uid == userId;
+      
+      // Ограничение размера файла до 2MB
+      allow write: if request.resource.size < 2 * 1024 * 1024;
+      
+      // Только изображения
+      allow write: if request.resource.matches('.*\\.(jpg|jpeg|png|gif|bmp)$');
+    }
+    
+    // Общие правила для student_photos (обратная совместимость)
+    match /student_photos/{fileName} {
+      // Только авторизованные пользователи могут читать
+      allow read: if request.auth != null;
+      
+      // Только авторизованные пользователи могут загружать
+      allow write: if request.auth != null;
+      
+      // Ограничение размера файла до 5MB
+      allow write: if request.resource.size < 5 * 1024 * 1024;
+      
+      // Только изображения
+      allow write: if request.resource.matches('.*\\.(jpg|jpeg|png|gif|bmp)$');
+    }
+    
+    // Общие правила для profile_images (обратная совместимость)
+    match /profile_images/{fileName} {
+      // Только авторизованные пользователи могут читать
+      allow read: if request.auth != null;
+      
+      // Только владелец может загружать свое фото профиля
+      allow write: if request.auth != null && request.auth.uid == fileName.split('.').first;
+      
+      // Ограничение размера файла до 2MB
+      allow write: if request.resource.size < 2 * 1024 * 1024;
+      
+      // Только изображения
+      allow write: if request.resource.matches('.*\\.(jpg|jpeg|png|gif|bmp)$');
+    }
+  }
+}

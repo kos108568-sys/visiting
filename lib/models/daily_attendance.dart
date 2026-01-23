@@ -5,6 +5,7 @@ class DailyAttendance {
   final String groupId;
   final String date; // "2026-01-21"
   final Map<String, int> studentStatuses; // studentId: statusIndex
+  final Map<String, String?> absenceReasons; // studentId: reason
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -13,6 +14,7 @@ class DailyAttendance {
     required this.groupId,
     required this.date,
     required this.studentStatuses,
+    required this.absenceReasons,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -23,6 +25,7 @@ class DailyAttendance {
       groupId: data['groupId'] ?? '',
       date: data['date'] ?? '',
       studentStatuses: Map<String, int>.from(data['studentStatuses'] ?? {}),
+      absenceReasons: Map<String, String?>.from(data['absenceReasons'] ?? {}),
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
@@ -33,6 +36,7 @@ class DailyAttendance {
       'groupId': groupId,
       'date': date,
       'studentStatuses': studentStatuses,
+      'absenceReasons': absenceReasons,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
     };
@@ -43,6 +47,7 @@ class DailyAttendance {
     String? groupId,
     String? date,
     Map<String, int>? studentStatuses,
+    Map<String, String?>? absenceReasons,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -51,6 +56,7 @@ class DailyAttendance {
       groupId: groupId ?? this.groupId,
       date: date ?? this.date,
       studentStatuses: studentStatuses ?? this.studentStatuses,
+      absenceReasons: absenceReasons ?? this.absenceReasons,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

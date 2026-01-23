@@ -202,14 +202,31 @@ class GroupService {
       throw Exception('Пользователь не авторизован');
     }
 
+    print('Adding student $studentName to group $groupId with photoUrl: $photoUrl');
+
     final studentData = {
       'name': studentName,
       'groupId': groupId,
       'createdAt': Timestamp.now(),
-      'photoUrl': photoUrl,
+      if (photoUrl != null) 'photoUrl': photoUrl,
     };
 
-    await _firestore.collection('students').add(studentData);
+    print('Student data to save: $studentData');
+
+    final docRef = await _firestore.collection('students').add(studentData);
+    print('Student added successfully with ID: ${docRef.id}');
+  }
+
+  // Обновить фото студента
+  Future<void> updateStudentPhoto(String studentId, String photoUrl) async {
+    try {
+      await _firestore.collection('students').doc(studentId).update({
+        'photoUrl': photoUrl,
+      });
+    } catch (e) {
+      print('Error updating student photo: $e');
+      throw Exception('Ошибка при обновлении фото студента: $e');
+    }
   }
 
   // Удалить студента

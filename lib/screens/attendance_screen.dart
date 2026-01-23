@@ -12,11 +12,13 @@ class AttendanceRecord {
   final String studentId;
   final AttendanceStatus status;
   final DateTime date;
+  final String? absenceReason;
 
   AttendanceRecord({
     required this.studentId,
     required this.status,
     required this.date,
+    this.absenceReason,
   });
 }
 
@@ -40,6 +42,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   int _selectedIndex = 2; // Отчеты
   List<Student> _students = [];
   Map<String, AttendanceStatus> _attendanceStatus = {};
+  Map<String, String?> _absenceReasons = {}; // Добавляем хранение причин отсутствия
   bool _isLoading = true;
   DateTime _selectedDate = DateTime(2026, 1, 22); // Начальная дата без времени
 
@@ -80,11 +83,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       final dailyAttendance = await _attendanceService.getAttendanceForGroup(widget.group.id, _selectedDate);
       if (dailyAttendance != null) {
         print('Found existing attendance: ${dailyAttendance.studentStatuses}');
+        print('Found absence reasons: ${dailyAttendance.absenceReasons}');
         setState(() {
           // Конвертируем Map<String, int> в Map<String, AttendanceStatus>
           _attendanceStatus = dailyAttendance.studentStatuses.map(
             (key, value) => MapEntry(key, _parseStatus(value)),
           );
+          // Загружаем причины отсутствия
+          _absenceReasons = Map<String, String?>.from(dailyAttendance.absenceReasons);
         });
       } else {
         print('No existing attendance found for date: $_selectedDate');
@@ -527,6 +533,42 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                           ),
                         ),
                       ),
+                      // Отображение причины отсутствия
+                      if (status == AttendanceStatus.absent && _absenceReasons[student.id] != null)
+                        Container(
+                          margin: const EdgeInsets.only(top: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [AppColors.destructive.withOpacity(0.1), AppColors.destructive.withOpacity(0.05)],
+                            ),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppColors.destructive.withOpacity(0.2)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                size: 10,
+                                color: AppColors.destructive,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  _absenceReasons[student.id]!,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.destructive,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -555,7 +597,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         );
       case AttendanceStatus.validReason:
         return LinearGradient(
-          colors: [AppColors.secondary, AppColors.secondaryDark],
+          colors: [AppColors.destructive, AppColors.destructiveDark], // Используем тот же цвет что и для отсутствует
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         );
@@ -569,7 +611,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       case AttendanceStatus.absent:
         return AppColors.destructive;
       case AttendanceStatus.validReason:
-        return AppColors.secondary;
+        return AppColors.destructive; // Используем тот же цвет что и для отсутствует
     }
   }
 
@@ -597,13 +639,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             isActive: currentStatus == AttendanceStatus.absent,
             color: AppColors.destructive,
             onTap: () => _updateAttendance(studentId, AttendanceStatus.absent),
-          ),
-          const SizedBox(width: 3),
-          _buildModernControlButton(
-            text: 'У',
-            isActive: currentStatus == AttendanceStatus.validReason,
-            color: AppColors.secondary,
-            onTap: () => _updateAttendance(studentId, AttendanceStatus.validReason),
           ),
           const SizedBox(width: 3),
           _buildModernControlButton(
@@ -736,15 +771,299 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   void _updateAttendance(String studentId, AttendanceStatus status) {
-    setState(() {
-      _attendanceStatus[studentId] = status;
-    });
+    if (status == AttendanceStatus.absent) {
+      _showAbsenceReasonDialog(studentId);
+    } else {
+      setState(() {
+        _attendanceStatus[studentId] = status;
+        // Если статус не "отсутствует", очищаем причину
+        _absenceReasons[studentId] = null;
+      });
+    }
+  }
+
+  void _showAbsenceReasonDialog(String studentId) {
+    final student = _students.firstWhere((s) => s.id == studentId);
+    final TextEditingController reasonController = TextEditingController();
+    String selectedReason = '';
+    
+    final List<String> commonReasons = [
+      'Болезнь',
+      'Семейные обстоятельства',
+      'Медицинский осмотр',
+      'Участие в соревнованиях',
+      'Другое',
+    ];
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [AppColors.destructive.withOpacity(0.1), AppColors.destructive.withOpacity(0.05)],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.destructive.withOpacity(0.2)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.destructive, AppColors.destructive.withOpacity(0.8)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.destructive.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.info_outline,
+                  color: Colors.white,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  'Причина отсутствия',
+                  style: GoogleFonts.inter(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.foreground,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        content: Container(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Студент: ${student.name}',
+                style: GoogleFonts.inter(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.foreground,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Выберите причину:',
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.mutedForeground,
+                ),
+              ),
+              const SizedBox(height: 12),
+              // Быстрые причины
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: commonReasons.map((reason) {
+                  final isSelected = selectedReason == reason;
+                  return GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        selectedReason = reason;
+                        reasonController.text = reason;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        gradient: isSelected 
+                          ? LinearGradient(
+                              colors: [AppColors.destructive, AppColors.destructive.withOpacity(0.8)],
+                            )
+                          : LinearGradient(
+                              colors: [AppColors.input, AppColors.input.withOpacity(0.8)],
+                            ),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isSelected 
+                            ? AppColors.destructive.withOpacity(0.3)
+                            : AppColors.border.withOpacity(0.3),
+                        ),
+                      ),
+                      child: Text(
+                        reason,
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected ? Colors.white : AppColors.foreground,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+              // Поле для ввода自定义 причины
+              TextField(
+                controller: reasonController,
+                decoration: InputDecoration(
+                  hintText: 'Введите причину отсутствия...',
+                  hintStyle: GoogleFonts.inter(
+                    color: AppColors.mutedForeground,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.input,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                ),
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.foreground,
+                ),
+                maxLines: 3,
+                onChanged: (value) {
+                  selectedReason = value;
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  height: 48,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [AppColors.input, AppColors.input.withOpacity(0.8)],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Center(
+                        child: Text(
+                          'Отмена',
+                          style: GoogleFonts.inter(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.mutedForeground,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  height: 48,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [AppColors.destructive, AppColors.destructive.withOpacity(0.8)],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.destructive.withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        if (reasonController.text.trim().isNotEmpty) {
+                          setState(() {
+                            _attendanceStatus[studentId] = AttendanceStatus.absent;
+                            _absenceReasons[studentId] = reasonController.text.trim();
+                          });
+                          Navigator.of(context).pop();
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Row(
+                                children: [
+                                  Icon(Icons.warning, color: Colors.white, size: 20),
+                                  const SizedBox(width: 8),
+                                  Text('Пожалуйста, укажите причину отсутствия'),
+                                ],
+                              ),
+                              backgroundColor: Colors.orange,
+                              behavior: SnackBarBehavior.floating,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      child: Center(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.check,
+                              color: Colors.white,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Подтвердить',
+                              style: GoogleFonts.inter(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   void _markAllPresent() {
     setState(() {
       for (var student in _students) {
         _attendanceStatus[student.id] = AttendanceStatus.present;
+        // Очищаем причины отсутствия при отметке всех присутствующих
+        _absenceReasons[student.id] = null;
       }
     });
   }
@@ -783,20 +1102,41 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         widget.group.id,
         _attendanceStatus,
         _selectedDate,
+        absenceReasons: _absenceReasons,
       );
       
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Посещаемость сохранена для ${_students.length} студентов'),
+          content: Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Text('Посещаемость сохранена для ${_students.length} студентов'),
+            ],
+          ),
           backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       );
       Navigator.of(context).pop();
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Ошибка сохранения: ${e.toString()}'),
+          content: Row(
+            children: [
+              Icon(Icons.error, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Text('Ошибка сохранения: ${e.toString()}'),
+            ],
+          ),
           backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       );
     }
@@ -818,7 +1158,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       case AttendanceStatus.absent:
         return 'Отсутствует';
       case AttendanceStatus.validReason:
-        return 'Уважительная';
+        return 'Отсутствует'; // Временно для совместимости, но больше не используется
     }
   }
 

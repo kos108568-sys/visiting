@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:excel/excel.dart' as excel;
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'dart:io';
 import '../constants/app_colors.dart';
 import '../services/group_service.dart';
 import '../services/daily_attendance_service.dart';
@@ -187,7 +191,7 @@ class _ReportsScreenState extends State<ReportsScreen> with WidgetsBindingObserv
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: AppColors.background,
-                border: Border(bottom: BorderSide(color: AppColors.border)),
+                border: Border.all(color: AppColors.border),
               ),
               child: Row(
                 children: [
@@ -269,12 +273,12 @@ class _ReportsScreenState extends State<ReportsScreen> with WidgetsBindingObserv
             ],
           ),
           child: DropdownButtonHideUnderline(
-            child: DropdownButton<Group>(
-              value: _selectedGroup,
+            child: DropdownButton<String>(
+              value: _selectedGroup?.id,
               isExpanded: true,
               items: _groups.map((group) {
-                return DropdownMenuItem<Group>(
-                  value: group,
+                return DropdownMenuItem<String>(
+                  value: group.id,
                   child: Row(
                     children: [
                       Container(
@@ -300,17 +304,21 @@ class _ReportsScreenState extends State<ReportsScreen> with WidgetsBindingObserv
                             Text(
                               group.name,
                               style: GoogleFonts.inter(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
                                 color: AppColors.foreground,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                             Text(
-                              '${group.studentCount} студентов',
+                              group.description,
                               style: GoogleFonts.inter(
                                 fontSize: 12,
                                 color: AppColors.mutedForeground,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
@@ -319,11 +327,11 @@ class _ReportsScreenState extends State<ReportsScreen> with WidgetsBindingObserv
                   ),
                 );
               }).toList(),
-              onChanged: (Group? newGroup) {
+              onChanged: (String? newGroupId) {
                 setState(() {
-                  _selectedGroup = newGroup;
+                  _selectedGroup = _groups.firstWhere((group) => group.id == newGroupId);
                 });
-                if (newGroup != null) {
+                if (newGroupId != null) {
                   _generateReport();
                 }
               },
@@ -741,6 +749,38 @@ class _ReportsScreenState extends State<ReportsScreen> with WidgetsBindingObserv
                   ],
                 ),
               ),
+              // Кнопка экспорта в Excel
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.success, AppColors.success.withOpacity(0.7)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.success.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: _exportToExcel,
+                    child: Icon(
+                      Icons.file_download,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -998,6 +1038,234 @@ class _ReportsScreenState extends State<ReportsScreen> with WidgetsBindingObserv
       case 3: // Профиль
         // TODO: Navigate to profile
         break;
+    }
+  }
+
+  Future<void> _exportToExcel() async {
+    if (_reportData.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(Icons.warning, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Text('Нет данных для экспорта'),
+            ],
+          ),
+          backgroundColor: Colors.orange,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+      return;
+    }
+
+    try {
+      // Запрашиваем разрешения для Android 11+
+      if (Platform.isAndroid) {
+        // Для Android 11+ используем Manage External Storage
+        var status = await Permission.manageExternalStorage.request();
+        if (!status.isGranted) {
+          // Если не получили manage_external_storage, пробуем storage
+          status = await Permission.storage.request();
+        }
+        
+        if (!status.isGranted) {
+          Navigator.of(context).pop();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  Icon(Icons.error, color: Colors.white, size: 20),
+                  const SizedBox(width: 8),
+                  Text('Необходимо разрешение на доступ к хранилищу'),
+                ],
+              ),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          );
+          return;
+        }
+      }
+
+      // Показываем индикатор загрузки
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          backgroundColor: AppColors.card,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: AppColors.primary),
+              const SizedBox(height: 16),
+              Text(
+                'Создание Excel файла...',
+                style: GoogleFonts.inter(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.foreground,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      // Создаем Excel файл
+      final excelFile = excel.Excel.createExcel();
+      final sheet = excelFile['Отчет по посещаемости'];
+
+      // Заголовки
+      final headers = ['ФИО студента', 'Всего пропущено дней'];
+      final headerStyle = excel.CellStyle(bold: true);
+
+      for (int i = 0; i < headers.length; i++) {
+        final cell = sheet.cell(excel.CellIndex.indexByColumnRow(columnIndex: i, rowIndex: 0));
+        cell.value = excel.TextCellValue(headers[i]);
+        cell.cellStyle = headerStyle;
+      }
+
+      // Данные студентов
+      for (int i = 0; i < _reportData.length; i++) {
+        final data = _reportData[i];
+        final student = data['student'] as Student;
+        final totalAbsent = data['totalAbsent'] as int;
+
+        // ФИО студента
+        final nameCell = sheet.cell(excel.CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: i + 1));
+        nameCell.value = excel.TextCellValue(student.name);
+
+        // Количество пропущенных дней
+        final absentCell = sheet.cell(excel.CellIndex.indexByColumnRow(columnIndex: 1, rowIndex: i + 1));
+        absentCell.value = excel.IntCellValue(totalAbsent);
+      }
+
+      // Получаем директорию для сохранения
+      Directory? directory;
+      
+      if (Platform.isAndroid) {
+        // Пробуем получить доступ к Downloads
+        try {
+          directory = await getExternalStorageDirectory();
+          if (directory != null) {
+            // Для Android 10+ используем Downloads
+            final downloadsPath = Directory('/storage/emulated/0/Download');
+            if (await downloadsPath.exists()) {
+              directory = downloadsPath;
+            } else {
+              // Создаем Downloads папку
+              final newDownloadsPath = Directory('${directory.path}/Download');
+              if (!await newDownloadsPath.exists()) {
+                await newDownloadsPath.create(recursive: true);
+              }
+              directory = newDownloadsPath;
+            }
+          }
+        } catch (e) {
+          print('Error getting external storage: $e');
+          // Пробуем использовать внутреннюю память
+          directory = await getApplicationDocumentsDirectory();
+        }
+      } else {
+        directory = await getApplicationDocumentsDirectory();
+      }
+      
+      if (directory == null) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                Icon(Icons.error, color: Colors.white, size: 20),
+                const SizedBox(width: 8),
+                Text('Не удалось получить доступ к хранилищу'),
+              ],
+            ),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        );
+        return;
+      }
+
+      // Формируем имя файла
+      final periodText = _getPeriodText();
+      final fileName = 'Отчет_посещаемости_${_selectedGroup?.name}_$periodText.xlsx';
+      final filePath = '${directory.path}/$fileName';
+
+      // Сохраняем файл
+      final file = File(filePath);
+      await file.writeAsBytes(excelFile.save()!);
+
+      Navigator.of(context).pop();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Text('Отчет сохранен: $fileName'),
+            ],
+          ),
+          backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+
+    } catch (e) {
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(Icons.error, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Text('Ошибка при создании отчета: ${e.toString()}'),
+            ],
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+    }
+  }
+
+  String _getPeriodText() {
+    switch (_selectedPeriod) {
+      case 'week':
+        final now = DateTime.now();
+        final weekStart = now.subtract(Duration(days: now.weekday - 1));
+        final weekEnd = weekStart.add(const Duration(days: 6));
+        return '${weekStart.day}.${weekStart.month}-${weekEnd.day}.${weekEnd.month}';
+      case 'month':
+        final now = DateTime.now();
+        return '${now.month}.${now.year}';
+      case 'custom':
+        if (_customStartDate != null && _customEndDate != null) {
+          return '${_customStartDate!.day}.${_customStartDate!.month}-${_customEndDate!.day}.${_customEndDate!.month}';
+        }
+        return '';
+      default:
+        return '';
     }
   }
 }
