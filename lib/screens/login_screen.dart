@@ -41,7 +41,7 @@ class _LoginScreenState extends State<LoginScreen> {
         );
         
         if (mounted) {
-          Navigator.of(context).pushReplacementNamed('/home');
+          Navigator.of(context).pushReplacementNamed('/');
         }
       } on FirebaseAuthException catch (e) {
         String errorMessage = 'Ошибка входа';

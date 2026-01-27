@@ -4,6 +4,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz;
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -21,6 +23,10 @@ class NotificationService {
   // Callback для обработки входящих сообщений
   final StreamController<RemoteMessage> _messageStreamController = StreamController<RemoteMessage>.broadcast();
   Stream<RemoteMessage> get messageStream => _messageStreamController.stream;
+
+  // Stream для уведомлений из Firestore
+  StreamController<Map<String, dynamic>>? _firestoreNotificationStream;
+  Stream<Map<String, dynamic>>? get firestoreNotificationStream => _firestoreNotificationStream?.stream;
 
   Future<void> initialize() async {
     if (_isInitialized) return;
@@ -41,10 +47,70 @@ class NotificationService {
       // Планируем ежедневное уведомление на 8:35
       await _scheduleDailyAttendanceReminder();
       
+      // Начинаем слушать уведомления из Firestore
+      _listenToFirestoreNotifications();
+      
       _isInitialized = true;
       // NotificationService initialized successfully
     } catch (e) {
       // Error initializing NotificationService: $e
+    }
+  }
+
+  void _listenToFirestoreNotifications() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    _firestoreNotificationStream = StreamController<Map<String, dynamic>>.broadcast();
+
+    FirebaseFirestore.instance
+        .collection('notifications')
+        .where('userId', isEqualTo: user.uid)
+        .where('isRead', isEqualTo: false)
+        .snapshots()
+        .listen((snapshot) {
+      for (var change in snapshot.docChanges) {
+        if (change.type == DocumentChangeType.added) {
+          final notificationData = change.doc.data() as Map<String, dynamic>;
+          
+          // Показываем локальное уведомление
+          _showLocalNotification(
+            notificationData['title'] as String? ?? 'Новое уведомление',
+            notificationData['body'] as String? ?? 'У вас новое уведомление',
+          );
+          
+          // Отправляем в стрим
+          _firestoreNotificationStream?.add(notificationData);
+        }
+      }
+    });
+  }
+
+  Future<void> markNotificationAsRead(String notificationId) async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('notifications')
+          .doc(notificationId)
+          .update({'isRead': true});
+    } catch (e) {
+      // Error marking notification as read: $e
+    }
+  }
+
+  Future<int> getUnreadNotificationsCount() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return 0;
+
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('notifications')
+          .where('userId', isEqualTo: user.uid)
+          .where('isRead', isEqualTo: false)
+          .get();
+      
+      return snapshot.docs.length;
+    } catch (e) {
+      return 0;
     }
   }
 
@@ -121,7 +187,8 @@ class NotificationService {
     // Received foreground message: ${message.messageId}
     
     // Показываем локальное уведомление
-    _showLocalNotification(message);
+    _showLocalNotification(message.notification?.title ?? 'Новое уведомление', 
+                         message.notification?.body ?? 'У вас новое уведомление');
     
     // Отправляем в поток
     _messageStreamController.add(message);
@@ -132,7 +199,7 @@ class NotificationService {
     _messageStreamController.add(message);
   }
 
-  Future<void> _showLocalNotification(RemoteMessage message) async {
+  Future<void> _showLocalNotification(String title, String body) async {
     const AndroidNotificationDetails androidPlatformChannelSpecifics =
         AndroidNotificationDetails(
       'visiting_channel',
@@ -156,11 +223,10 @@ class NotificationService {
     );
 
     await _localNotifications.show(
-      message.hashCode,
-      message.notification?.title ?? 'Новое уведомление',
-      message.notification?.body ?? 'У вас новое уведомление',
+      DateTime.now().millisecondsSinceEpoch.remainder(100000),
+      title,
+      body,
       platformChannelSpecifics,
-      payload: message.data.toString(),
     );
   }
 

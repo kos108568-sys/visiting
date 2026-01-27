@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 
@@ -88,6 +89,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
         await userCredential.user?.updateProfile(
           displayName: _fullNameController.text,
         );
+
+        // Сохраняем данные пользователя в Firestore с ролью
+        await FirebaseFirestore.instance.collection('users').doc(userCredential.user!.uid).set({
+          'fullName': _fullNameController.text,
+          'email': _emailController.text,
+          'role': _currentRole == 0 ? 'curator' : 'department_head',
+          'department': _selectedDepartment,
+          'departmentId': _currentRole == 1 ? 'dept_${_selectedDepartment.toLowerCase().replaceAll(' ', '_')}' : null,
+          'createdAt': Timestamp.now(),
+        });
 
         if (mounted) {
           Navigator.of(context).pushReplacementNamed('/login');

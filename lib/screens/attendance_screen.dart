@@ -150,7 +150,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Widget _buildHeader() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(16), // Уменьшили с 24 до 16
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -161,47 +161,47 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ],
         ),
         border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16), // Уменьшили с 20 до 16
         boxShadow: [
           BoxShadow(
             color: AppColors.shadowColor,
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            blurRadius: 6, // Уменьшили с 10 до 6
+            offset: const Offset(0, 2), // Уменьшили с 4 до 2
           ),
         ],
       ),
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 40, // Уменьшили с 48 до 40
+            height: 40, // Уменьшили с 48 до 40
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context).withOpacity(0.7)],
               ),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12), // Уменьшили с 16 до 12
               boxShadow: [
                 BoxShadow(
                   color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
+                  blurRadius: 6, // Уменьшили с 8 до 6
+                  offset: const Offset(0, 2), // Уменьшили с 4 до 2
                 ),
               ],
             ),
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
                 onTap: () => Navigator.of(context).pop(),
                 child: Icon(
                   Icons.chevron_left,
                   color: Colors.white,
-                  size: 24,
+                  size: 20, // Уменьшили с 24 до 20
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12), // Уменьшили с 16 до 12
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,7 +209,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 Text(
                   widget.group.name,
                   style: GoogleFonts.inter(
-                    fontSize: 24,
+                    fontSize: 20, // Уменьшили с 24 до 20
                     fontWeight: FontWeight.w800,
                     color: ThemeHelper.getForegroundColor(context),
                     letterSpacing: -0.5,
@@ -217,26 +217,26 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 ),
                 const SizedBox(height: 4),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), // Уменьшили
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12), // Уменьшили с 16 до 12
                     boxShadow: [
                       BoxShadow(
                         color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 4),
+                        blurRadius: 6, // Уменьшили с 8 до 6
+                        offset: const Offset(0, 2), // Уменьшили с 4 до 2
                       ),
                     ],
                   ),
                   child: Text(
                     _formatDate(_selectedDate),
                     style: GoogleFonts.inter(
-                      fontSize: 12,
+                      fontSize: 11, // Уменьшили с 12 до 11
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),
@@ -246,30 +246,30 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             ),
           ),
           Container(
-            width: 48,
-            height: 48,
+            width: 40, // Уменьшили с 48 до 40
+            height: 40, // Уменьшили с 48 до 40
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context).withOpacity(0.7)],
               ),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12), // Уменьшили с 16 до 12
               boxShadow: [
                 BoxShadow(
                   color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
+                  blurRadius: 6, // Уменьшили с 8 до 6
+                  offset: const Offset(0, 2), // Уменьшили с 4 до 2
                 ),
               ],
             ),
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
                 onTap: _showDatePicker,
                 child: Icon(
                   Icons.calendar_today,
                   color: Colors.white,
-                  size: 24,
+                  size: 20, // Уменьшили с 24 до 20
                 ),
               ),
             ),
@@ -280,132 +280,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   Widget _buildToolbar() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            ThemeHelper.getPrimaryColor(context).withOpacity(0.05),
-            ThemeHelper.getPrimaryColor(context).withOpacity(0.02),
-          ],
-        ),
-        border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: ThemeHelper.getCardColor(context).withOpacity(0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Icon(
-                    Icons.people,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Список студентов',
-                        style: GoogleFonts.inter(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: ThemeHelper.getForegroundColor(context),
-                        ),
-                      ),
-                      Text(
-                        '${_students.length} студентов',
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          color: ThemeHelper.getMutedForeground(context),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [ThemeHelper.getPrimaryColor(context), ThemeHelper.getPrimaryColor(context)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: ThemeHelper.getPrimaryColor(context).withOpacity(0.3),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: _markAllPresent,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.check_circle,
-                      color: Colors.white,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Отметить всех',
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    // УБРАЛИ карточку со списком студентов и кнопку "отметить всех"
+    return SizedBox.shrink(); // Пустой виджет вместо toolbar
   }
 
   Widget _buildLoadingState() {

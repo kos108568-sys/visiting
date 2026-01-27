@@ -182,7 +182,7 @@ class AttendanceService {
 
       await batch.commit();
     } catch (e) {
-      // Error handling without print in production
+      // Error handling
       rethrow;
     }
   }

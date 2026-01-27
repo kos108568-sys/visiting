@@ -112,16 +112,14 @@ class GroupService {
     if (description != null) updateData['description'] = description;
     if (department != null) updateData['department'] = department;
 
-    // Обновляем количество студентов если нужно
-    if (name != null || department != null) {
-      final students = await getGroupStudents(groupId).first;
-      updateData['studentCount'] = students.length;
-    }
+    // УБРАЛИ обновление studentCount чтобы избежать падений
 
     await _firestore
         .collection('groups')
         .doc(groupId)
         .update(updateData);
+    
+    print('Group updated successfully: $updateData');
   }
 
   // Удалить группу
@@ -215,6 +213,21 @@ class GroupService {
 
     final docRef = await _firestore.collection('students').add(studentData);
     print('Student added successfully with ID: ${docRef.id}');
+    
+    // УБРАЛИ обновление studentCount здесь - будет обновлено в конце
+  }
+
+  // Обновить количество студентов в группе
+  Future<void> updateStudentCount(String groupId) async {
+    try {
+      final students = await getGroupStudents(groupId).first;
+      await _firestore.collection('groups').doc(groupId).update({
+        'studentCount': students.length,
+      });
+      print('Updated student count for group $groupId: ${students.length}');
+    } catch (e) {
+      print('Error updating student count: $e');
+    }
   }
 
   // Обновить фото студента

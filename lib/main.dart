@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'firebase_options.dart';
@@ -15,14 +16,49 @@ import 'screens/groups_screen.dart';
 import 'screens/curator_dashboard_screen.dart';
 import 'screens/reports_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/department_head_screen.dart';
+import 'screens/analytics_screen.dart';
+import 'screens/department_analytics_screen.dart';
+import 'screens/department_reports_screen.dart';
+import 'screens/department_profile_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-  await ThemeService.init();
-  await NotificationService().initialize();
+  
+  try {
+    print('Initializing Firebase...');
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    ).timeout(
+      Duration(seconds: 10),
+      onTimeout: () {
+        print('Firebase initialization timeout - continuing without Firebase');
+        throw TimeoutException('Firebase initialization timeout', Duration(seconds: 10));
+      },
+    );
+    print('Firebase initialized successfully');
+  } catch (e) {
+    print('Error initializing Firebase: $e');
+    // Продолжаем работу даже если Firebase не инициализировался
+  }
+  
+  try {
+    print('Initializing ThemeService...');
+    await ThemeService.init().timeout(Duration(seconds: 5));
+    print('ThemeService initialized');
+  } catch (e) {
+    print('Error initializing ThemeService: $e');
+  }
+  
+  try {
+    print('Initializing NotificationService...');
+    await NotificationService().initialize().timeout(Duration(seconds: 5));
+    print('NotificationService initialized');
+  } catch (e) {
+    print('Error initializing NotificationService: $e');
+  }
+  
+  print('Starting app...');
   runApp(const MyApp());
 }
 
@@ -31,6 +67,7 @@ class MyApp extends StatefulWidget {
 
   @override
   State<MyApp> createState() => _MyAppState();
+  
 }
 
 class _MyAppState extends State<MyApp> {
@@ -95,6 +132,11 @@ class _MyAppState extends State<MyApp> {
             '/dashboard': (context) => const CuratorDashboardScreen(),
             '/reports': (context) => const ReportsScreen(),
             '/profile': (context) => const ProfileScreen(),
+            '/department_head': (context) => const DepartmentHeadScreen(),
+            '/analytics': (context) => const AnalyticsScreen(),
+            '/department_analytics': (context) => const DepartmentAnalyticsScreen(),
+            '/department_reports': (context) => const DepartmentReportsScreen(),
+            '/department_profile': (context) => const DepartmentProfileScreen(),
           },
         );
       },
@@ -121,14 +163,30 @@ class _AuthWrapperState extends State<AuthWrapper> {
     final user = auth.currentUser;
     
     if (user != null) {
-      // Пользователь авторизован, проверяем онбординг
+      // Проверяем роль пользователя
+      final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      final userData = userDoc.data();
+      final role = userData?['role'] as String?;
+      
+      // Проверяем онбординг
       final prefs = await SharedPreferences.getInstance();
       final onboardingCompleted = prefs.getBool('onboarding_completed') ?? false;
       
       if (mounted) {
-        Navigator.of(context).pushReplacementNamed(
-          onboardingCompleted ? '/dashboard' : '/onboarding',
-        );
+        if (!onboardingCompleted) {
+          Navigator.of(context).pushReplacementNamed('/onboarding');
+        } else {
+          // Навигация в зависимости от роли
+          switch (role) {
+            case 'department_head':
+              Navigator.of(context).pushReplacementNamed('/department_head');
+              break;
+            case 'curator':
+            default:
+              Navigator.of(context).pushReplacementNamed('/dashboard');
+              break;
+          }
+        }
       }
     } else {
       // Пользователь не авторизован, перенаправляем на логин

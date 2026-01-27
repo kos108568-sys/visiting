@@ -93,6 +93,14 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
     if (widget.group == null) return;
     
     try {
+      // Фильтруем студентов с непустыми именами
+      final validStudents = _students.where((s) => s.name.trim().isNotEmpty).toList();
+      
+      if (validStudents.isEmpty) {
+        print('No valid students to update');
+        return;
+      }
+      
       // Получаем текущих студентов в Firestore
       final currentStudents = await _groupService.getGroupStudents(widget.group!.id).first;
       
@@ -100,47 +108,71 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
       int addedStudents = 0;
       int deletedStudents = 0;
       
-      // Удаляем студентов, которых больше нет в списке
+      // Удаляем студентов, которых больше нет в списке (последовательно)
       for (var currentStudent in currentStudents) {
-        final exists = _students.any((s) => s.name == currentStudent.name);
+        final exists = validStudents.any((s) => s.name.trim() == currentStudent.name);
         if (!exists) {
-          await _groupService.deleteStudent(currentStudent.id);
-          deletedStudents++;
+          try {
+            await _groupService.deleteStudent(currentStudent.id);
+            deletedStudents++;
+            print('Deleted student: ${currentStudent.name}');
+            
+            // Небольшая задержка для стабильности
+            await Future.delayed(Duration(milliseconds: 50));
+          } catch (e) {
+            print('Error deleting student ${currentStudent.name}: $e');
+          }
         }
       }
       
-      // Обновляем существующих студентов и добавляем новых
-      for (var studentWithPhoto in _students) {
-        final currentStudent = currentStudents.firstWhere(
-          (s) => s.name == studentWithPhoto.name,
-          orElse: () => Student(id: '', name: '', groupId: '', createdAt: DateTime.now()),
-        );
+      // Обновляем существующих студентов и добавляем новых (пакетная обработка)
+      const batchSize = 3;
+      int successCount = 0;
+      int failCount = 0;
+      
+      for (int i = 0; i < validStudents.length; i += batchSize) {
+        final end = (i + batchSize < validStudents.length) ? i + batchSize : validStudents.length;
+        final batch = validStudents.sublist(i, end);
         
-        String? photoUrl;
+        print('Processing batch ${i ~/ batchSize + 1}: ${batch.length} students');
         
-        // Если есть локальный путь - загружаем новое фото
-        if (studentWithPhoto.localImagePath != null) {
+        // Обрабатываем пакет студентов
+        for (int j = 0; j < batch.length; j++) {
+          final studentWithPhoto = batch[j];
+          
           try {
-            photoUrl = await _uploadStudentPhoto(studentWithPhoto.localImagePath!, studentWithPhoto.name);
+            print('Processing student ${i + j + 1}: ${studentWithPhoto.name.trim()}');
+            
+            final currentStudent = currentStudents.firstWhere(
+              (s) => s.name == studentWithPhoto.name.trim(),
+              orElse: () => Student(id: '', name: '', groupId: '', createdAt: DateTime.now()),
+            );
+            
+            if (currentStudent.id.isEmpty) {
+              // Новый студент - добавляем без фото
+              await _groupService.addStudentToGroupWithPhoto(widget.group!.id, studentWithPhoto.name.trim(), null);
+              addedStudents++;
+              successCount++;
+              print('Added new student: ${studentWithPhoto.name.trim()}');
+            } else {
+              // Существующий студент - просто пропускаем
+              print('Existing student: ${studentWithPhoto.name.trim()}');
+              successCount++;
+            }
+            
+            // Небольшая задержка между студентами
+            await Future.delayed(Duration(milliseconds: 200));
+            
           } catch (e) {
-            print('Error uploading photo for ${studentWithPhoto.name}: $e');
-            photoUrl = studentWithPhoto.photoUrl; // Используем старое фото
+            failCount++;
+            print('Error processing student ${studentWithPhoto.name}: $e');
           }
-        } else {
-          // Используем существующее фото или null
-          photoUrl = studentWithPhoto.photoUrl;
         }
         
-        if (currentStudent.id.isEmpty) {
-          // Новый студент - добавляем
-          await _groupService.addStudentToGroupWithPhoto(widget.group!.id, studentWithPhoto.name, photoUrl);
-          addedStudents++;
-        } else {
-          // Существующий студент - обновляем фото если нужно
-          if (photoUrl != null && photoUrl != currentStudent.photoUrl) {
-            await _groupService.updateStudentPhoto(currentStudent.id, photoUrl);
-            updatedPhotos++;
-          }
+        // Задержка между пакетами
+        if (i + batchSize < validStudents.length) {
+          print('Delay between batches...');
+          await Future.delayed(Duration(milliseconds: 500));
         }
       }
       
@@ -1018,120 +1050,40 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
   }
 
   Future<void> _saveGroup() async {
+    print('_saveGroup called');
+    
     if (_nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Пожалуйста, введите название группы'),
+          content: Text('Введите название группы'),
           backgroundColor: Colors.red,
         ),
       );
       return;
     }
 
+    // Показываем индикатор загрузки
     setState(() {
       _isLoading = true;
     });
 
     try {
+      print('Starting save process...');
+      
       if (widget.group != null) {
-        // Редактирование существующей группы
-        await _groupService.updateGroup(
-          groupId: widget.group!.id,
-          name: _nameController.text.trim(),
-          description: '${_selectedDepartment}, ${_selectedCourse}',
-          department: _selectedDepartment,
-        );
-        
-        // Обновляем студентов с фото
-        await _updateGroupStudents();
-        
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Группа успешно обновлена'),
-              backgroundColor: ThemeHelper.getSuccess(context),
-            ),
-          );
-          Navigator.of(context).pop();
-        }
+        // Редактирование существующей группы - асинхронно
+        await _updateGroupAsync();
       } else {
-        // Создание новой группы
-        final groupId = await _groupService.createGroup(
-          name: _nameController.text.trim(),
-          description: '${_selectedDepartment}, ${_selectedCourse}',
-          department: _selectedDepartment,
-        );
-        
-        // Добавляем студентов с фото
-        int uploadedPhotos = 0;
-        int totalPhotos = _students.where((s) => s.localImagePath != null).length;
-        
-        // Обновляем UI для показа прогресса
-        setState(() {
-          _uploadProgress = 'Загрузка фото студентов...';
-          _uploadedCount = 0;
-          _totalToUpload = totalPhotos;
-        });
-        
-        // Используем Future.wait для параллельной загрузки фото
-        final futures = <Future<void>>[];
-        
-        for (var studentWithPhoto in _students) {
-          futures.add(() async {
-            try {
-              String? photoUrl;
-              
-              // Загружаем фото если есть локальный путь
-              if (studentWithPhoto.localImagePath != null) {
-                photoUrl = await _uploadStudentPhoto(studentWithPhoto.localImagePath!, studentWithPhoto.name);
-                if (photoUrl != null) {
-                  uploadedPhotos++;
-                  setState(() {
-                    _uploadedCount = uploadedPhotos;
-                    _uploadProgress = 'Загружено фото: $_uploadedCount/$_totalToUpload';
-                  });
-                }
-              } else {
-                photoUrl = studentWithPhoto.photoUrl;
-              }
-              
-              // Создаем студента с фото
-              await _groupService.addStudentToGroupWithPhoto(groupId, studentWithPhoto.name, photoUrl);
-            } catch (e) {
-              print('Error adding student ${studentWithPhoto.name}: $e');
-              // Продолжаем добавление других студентов
-            }
-          }());
-        }
-        
-        // Ждем завершения всех загрузок
-        await Future.wait(futures);
-        
-        // Сбрасываем прогресс
-        setState(() {
-          _uploadProgress = '';
-          _uploadedCount = 0;
-          _totalToUpload = 0;
-        });
-        
-        if (mounted) {
-          String message = 'Группа успешно создана';
-          if (totalPhotos > 0) {
-            message += ' (загружено фото: $uploadedPhotos/$totalPhotos)';
-          }
-          
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(message),
-              backgroundColor: ThemeHelper.getSuccess(context),
-              duration: Duration(seconds: totalPhotos > 0 ? 4 : 2),
-            ),
-          );
-          Navigator.of(context).pop();
-        }
+        // Создание новой группы - асинхронно
+        await _createGroupAsync();
       }
+      
     } catch (e) {
+      print('Error in save process: $e');
       if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Ошибка: ${e.toString()}'),
@@ -1139,14 +1091,470 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
           ),
         );
       }
-    } finally {
+    }
+  }
+
+  Future<void> _updateGroupAsync() async {
+    try {
+      print('Starting group update - SYNC ONLY MODE...');
+      
+      // ТОЛЬКО синхронное обновление информации группы
+      await _groupService.updateGroup(
+        groupId: widget.group!.id,
+        name: _nameController.text.trim(),
+        description: '${_selectedDepartment}, ${_selectedCourse}',
+        department: _selectedDepartment,
+      );
+      
+      print('Group info updated successfully - DONE');
+      
+      // СРАЗУ завершаем без студентов
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _uploadProgress = '';
-          _uploadedCount = 0;
-          _totalToUpload = 0;
         });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Группа "${_nameController.text.trim()}" обновлена\nДля добавления студентов создайте новую группу'),
+            backgroundColor: ThemeHelper.getSuccess(context),
+            duration: Duration(seconds: 5),
+          ),
+        );
+        Navigator.of(context).pop();
+      }
+      
+    } catch (e) {
+      print('Error updating group: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ошибка обновления группы: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _addStudentsIsolated() async {
+    try {
+      final validStudents = _students.where((s) => s.name.trim().isNotEmpty).toList();
+      
+      if (validStudents.isEmpty) {
+        print('No students to add');
+        _finishUpdate('Группа "${_nameController.text.trim()}" обновлена', 0, 0);
+        return;
+      }
+
+      print('Adding ${validStudents.length} students in ISOLATED mode...');
+      
+      // Получаем текущих студентов с максимальной защитой
+      Set<String> currentStudentNames = {};
+      try {
+        final currentStudents = await _groupService
+            .getGroupStudents(widget.group!.id)
+            .first
+            .timeout(Duration(seconds: 3));
+        currentStudentNames = currentStudents.map((s) => s.name).toSet();
+        print('Current students loaded: ${currentStudentNames.length}');
+      } catch (e) {
+        print('Error loading current students, using empty set: $e');
+      }
+      
+      int addedCount = 0;
+      int failCount = 0;
+      
+      // Добавляем студентов в полностью изолированном режиме
+      for (int i = 0; i < validStudents.length; i++) {
+        final studentName = validStudents[i].name.trim();
+        
+        print('Student ${i + 1}/${validStudents.length}: $studentName');
+        
+        // Проверяем дубликаты
+        if (currentStudentNames.contains(studentName)) {
+          print('⏭️ Skip (duplicate): $studentName');
+          continue;
+        }
+        
+        // Добавляем студента с полной изоляцией
+        try {
+          await _addSingleStudentIsolated(studentName);
+          addedCount++;
+          print('✅ Success: $studentName');
+        } catch (e) {
+          failCount++;
+          print('❌ Failed: $studentName - $e');
+        }
+        
+        // Минимальная пауза
+        await Future.delayed(Duration(milliseconds: 100));
+      }
+      
+      print('Final: $addedCount added, $failCount failed');
+      _finishUpdate('Группа "${_nameController.text.trim()}" обновлена', addedCount, failCount);
+      
+    } catch (e) {
+      print('Critical error in isolated mode: $e');
+      _finishUpdate('Критическая ошибка: ${e.toString()}', 0, 1);
+    }
+  }
+
+  Future<void> _addSingleStudentIsolated(String studentName) async {
+    // Полностью изолированное добавление одного студента
+    await _groupService.addStudentToGroupWithPhoto(
+      widget.group!.id,
+      studentName,
+      null
+    ).timeout(Duration(seconds: 2));
+  }
+
+  void _finishUpdate(String baseMessage, int addedCount, int failCount) {
+    if (!mounted) return;
+    
+    setState(() {
+      _isLoading = false;
+    });
+    
+    String message = baseMessage;
+    if (addedCount > 0) {
+      message += '\nДобавлено студентов: $addedCount';
+    }
+    if (failCount > 0) {
+      message += '\nОшибок: $failCount';
+    }
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: failCount > 0 ? Colors.orange : ThemeHelper.getSuccess(context),
+        duration: Duration(seconds: 4),
+      ),
+    );
+    
+    // Немедленный выход
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _addStudentsSafely(List<StudentWithPhoto> validStudents) async {
+    int addedCount = 0;
+    int failCount = 0;
+    
+    try {
+      // Получаем текущих студентов с таймаутом
+      print('Getting current students...');
+      final currentStudents = await _groupService
+          .getGroupStudents(widget.group!.id)
+          .first
+          .timeout(Duration(seconds: 10));
+      
+      final currentStudentNames = currentStudents.map((s) => s.name).toSet();
+      print('Current students loaded: ${currentStudentNames.length}');
+      
+      // Добавляем студентов по ОДНОМУ с максимальной защитой
+      for (int i = 0; i < validStudents.length; i++) {
+        final studentWithPhoto = validStudents[i];
+        final studentName = studentWithPhoto.name.trim();
+        
+        print('Processing student ${i + 1}/${validStudents.length}: $studentName');
+        
+        // Проверяем на дубликат
+        if (currentStudentNames.contains(studentName)) {
+          print('Student already exists, skipping: $studentName');
+          continue;
+        }
+        
+        try {
+          // Добавляем студента с таймаутом
+          await _groupService
+              .addStudentToGroupWithPhoto(widget.group!.id, studentName, null)
+              .timeout(Duration(seconds: 5));
+          
+          addedCount++;
+          print('Successfully added: $studentName');
+          
+          // Обновляем UI чтобы показать прогресс
+          if (mounted && i % 2 == 0) {
+            setState(() {
+              // Просто обновляем состояние чтобы UI не зависал
+            });
+          }
+          
+          // Небольшая задержка
+          await Future.delayed(Duration(milliseconds: 100));
+          
+        } catch (studentError) {
+          failCount++;
+          print('Error adding student $studentName: $studentError');
+          // Продолжаем со следующим студентом
+        }
+      }
+      
+      print('Student addition completed: $addedCount added, $failCount failed');
+      
+      // УБРАЛИ обновление счетчика студентов чтобы избежать падений
+      
+      // СРАЗУ показываем результат и выходим
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        
+        String message = 'Группа "${_nameController.text.trim()}" обновлена\n';
+        message += 'Студентов добавлено: $addedCount';
+        if (failCount > 0) {
+          message += '\nОшибок: $failCount';
+        }
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: failCount > 0 ? Colors.orange : ThemeHelper.getSuccess(context),
+            duration: Duration(seconds: 4),
+          ),
+        );
+        
+        // Немедленно выходим без лишних операций
+        Navigator.of(context).pop();
+      }
+      
+    } catch (e) {
+      print('Critical error in _addStudentsSafely: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Критическая ошибка: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _addStudentsToExistingGroup() async {
+    try {
+      final validStudents = _students.where((s) => s.name.trim().isNotEmpty).toList();
+      
+      if (validStudents.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Группа "${_nameController.text.trim()}" обновлена'),
+              backgroundColor: ThemeHelper.getSuccess(context),
+            ),
+          );
+          Navigator.of(context).pop();
+        }
+        return;
+      }
+
+      print('Adding ${validStudents.length} students to existing group...');
+      
+      // Получаем текущих студентов
+      final currentStudents = await _groupService.getGroupStudents(widget.group!.id).first;
+      final currentStudentNames = currentStudents.map((s) => s.name).toSet();
+      
+      int addedCount = 0;
+      int failCount = 0;
+      
+      // Добавляем только новых студентов с задержками
+      for (var studentWithPhoto in validStudents) {
+        final studentName = studentWithPhoto.name.trim();
+        
+        if (!currentStudentNames.contains(studentName)) {
+          try {
+            print('Adding new student: $studentName');
+            await _groupService.addStudentToGroupWithPhoto(widget.group!.id, studentName, null);
+            addedCount++;
+            print('Successfully added: $studentName');
+            
+            // Задержка между студентами
+            await Future.delayed(Duration(milliseconds: 300));
+          } catch (e) {
+            failCount++;
+            print('Error adding student $studentName: $e');
+          }
+        } else {
+          print('Student already exists: $studentName');
+        }
+      }
+      
+      // Обновляем количество студентов в конце
+      if (addedCount > 0) {
+        try {
+          await _groupService.updateStudentCount(widget.group!.id);
+          print('Student count updated');
+        } catch (e) {
+          print('Error updating student count: $e');
+        }
+      }
+      
+      print('Group update summary: $addedCount added, $failCount failed');
+      
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        
+        String message = 'Группа "${_nameController.text.trim()}" обновлена\n';
+        if (addedCount > 0) {
+          message += 'Новых студентов добавлено: $addedCount';
+        }
+        if (failCount > 0) {
+          message += '\nОшибок: $failCount';
+        }
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: failCount > 0 ? Colors.orange : ThemeHelper.getSuccess(context),
+          ),
+        );
+        Navigator.of(context).pop();
+      }
+      
+    } catch (e) {
+      print('Error adding students: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ошибка добавления студентов: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _createGroupAsync() async {
+    try {
+      print('Starting group creation with batch processing...');
+      
+      // Создаем группу
+      final groupId = await _groupService.createGroup(
+        name: _nameController.text.trim(),
+        description: '${_selectedDepartment}, ${_selectedCourse}',
+        department: _selectedDepartment,
+      );
+      
+      print('Group created successfully with ID: $groupId');
+      
+      // Фильтруем студентов с непустыми именами
+      final validStudents = _students.where((s) => s.name.trim().isNotEmpty).toList();
+      
+      if (validStudents.isEmpty) {
+        print('No students to add');
+        
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Группа создана без студентов'),
+              backgroundColor: ThemeHelper.getSuccess(context),
+            ),
+          );
+          Navigator.of(context).pop();
+        }
+        return;
+      }
+      
+      print('Processing ${validStudents.length} students in batches...');
+      
+      // Разбиваем на пакеты по 3 студента
+      const batchSize = 3;
+      int successCount = 0;
+      int failCount = 0;
+      
+      for (int i = 0; i < validStudents.length; i += batchSize) {
+        final end = (i + batchSize < validStudents.length) ? i + batchSize : validStudents.length;
+        final batch = validStudents.sublist(i, end);
+        
+        print('Processing batch ${i ~/ batchSize + 1}: ${batch.length} students');
+        
+        // Добавляем пакет студентов
+        for (int j = 0; j < batch.length; j++) {
+          final student = batch[j];
+          final studentName = student.name.trim();
+          
+          try {
+            print('Adding student ${i + j + 1}: $studentName');
+            await _groupService.addStudentToGroupWithPhoto(groupId, studentName, null);
+            successCount++;
+            print('Successfully added student: $studentName');
+            
+            // Небольшая задержка между студентами
+            await Future.delayed(Duration(milliseconds: 200));
+            
+          } catch (e) {
+            failCount++;
+            print('Failed to add student $studentName: $e');
+            // Продолжаем с другим студентом
+          }
+        }
+        
+        // Задержка между пакетами для стабилизации
+        if (i + batchSize < validStudents.length) {
+          print('Delay between batches...');
+          await Future.delayed(Duration(milliseconds: 500));
+        }
+      }
+      
+      print('All students processed. Success: $successCount, Failed: $failCount');
+      
+      // Обновляем количество студентов в группе ОДИН РАЗ в конце
+      try {
+        print('Updating final student count for group $groupId...');
+        await _groupService.updateStudentCount(groupId);
+        print('Final student count updated successfully');
+      } catch (e) {
+        print('Error updating final student count: $e');
+      }
+      
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        String message = 'Группа "${_nameController.text.trim()}" создана\n';
+        message += 'Студентов добавлено: $successCount';
+        if (failCount > 0) {
+          message += ' (ошибок: $failCount)';
+        }
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: failCount > 0 ? Colors.orange : ThemeHelper.getSuccess(context),
+            duration: Duration(seconds: 4),
+          ),
+        );
+        Navigator.of(context).pop();
+      }
+      
+    } catch (e) {
+      print('Error creating group: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ошибка создания группы: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     }
   }
