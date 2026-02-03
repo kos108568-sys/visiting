@@ -23,13 +23,12 @@ class _DepartmentHeadScreenState extends State<DepartmentHeadScreen> {
   List<Group> _filteredGroups = [];
   List<Group> _submittedGroups = [];
   bool _isLoading = true;
-  String _searchQuery = '';
   String _departmentName = 'Отделение';
   String _userName = 'Заведующий';
   Map<String, dynamic> _statistics = {};
   Map<String, String> _curatorNames = {};
   Map<String, int> _groupAbsentCount = {};
-  String _selectedFilter = 'all'; // all, submitted, pending
+  final TextEditingController _searchController = TextEditingController();
   
   @override
   void initState() {
@@ -186,61 +185,6 @@ class _DepartmentHeadScreenState extends State<DepartmentHeadScreen> {
     }
   }
   
-  void _filterGroups(String query) {
-    setState(() {
-      _searchQuery = query.toLowerCase();
-      _applyFiltersAndSort();
-    });
-  }
-  
-  void _applyFiltersAndSort() {
-    List<Group> filtered = _allGroups.where((group) {
-      // Фильтр по поиску
-      final matchesSearch = group.name.toLowerCase().contains(_searchQuery);
-      
-      // Фильтр по статусу
-      final isSubmitted = _hasReportToday(group);
-      final matchesFilter = switch (_selectedFilter) {
-        'all' => true,
-        'submitted' => isSubmitted,
-        'pending' => !isSubmitted,
-        _ => true,
-      };
-      
-      return matchesSearch && matchesFilter;
-    }).toList();
-    
-    // Сортировка: сданные группы всегда внизу
-    filtered.sort((a, b) {
-      final isSubmittedA = _hasReportToday(a);
-      final isSubmittedB = _hasReportToday(b);
-      
-      // Если оба сданы или оба не сданы - сортируем по названию
-      if (isSubmittedA == isSubmittedB) {
-        return a.name.compareTo(b.name);
-      }
-      
-      // Не сданные группы идут первыми
-      return isSubmittedA ? 1 : -1;
-    });
-    
-    setState(() {
-      _filteredGroups = filtered;
-    });
-  }
-  
-  void _updateFilter(String filter) {
-    setState(() {
-      _selectedFilter = filter;
-      _applyFiltersAndSort();
-    });
-  }
-  
-  bool _hasReportToday(Group group) {
-    // Используем реальные данные о сданных отчетах
-    return _submittedGroups.contains(group);
-  }
-  
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -261,7 +205,7 @@ class _DepartmentHeadScreenState extends State<DepartmentHeadScreen> {
                     _buildStatsOverview(),
                     const SizedBox(height: 20),
                     _buildSearchBar(),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 20),
                     _buildGroupsList(),
                   ],
                 ),
@@ -298,11 +242,10 @@ class _DepartmentHeadScreenState extends State<DepartmentHeadScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            ThemeHelper.getPrimaryColor(context).withValues(alpha: 0.1),
-            ThemeHelper.getPrimaryColor(context).withValues(alpha: 0.05),
+            ThemeHelper.getPrimaryColor(context).withValues(alpha: 0.3),
+            ThemeHelper.getPrimaryColor(context).withValues(alpha: 0.15),
           ],
         ),
-        border: Border.all(color: ThemeHelper.getBorderColor(context).withValues(alpha: 0.5)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -348,9 +291,8 @@ class _DepartmentHeadScreenState extends State<DepartmentHeadScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: ThemeHelper.getCardColor(context),
+        color: ThemeHelper.getCardColor(context).withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ThemeHelper.getBorderColor(context).withValues(alpha: 0.5)),
         boxShadow: [
           BoxShadow(
             color: ThemeHelper.getCardColor(context).withValues(alpha: 0.3),
@@ -366,8 +308,8 @@ class _DepartmentHeadScreenState extends State<DepartmentHeadScreen> {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  ThemeHelper.getPrimaryColor(context),
-                  ThemeHelper.getPrimaryColor(context).withValues(alpha: 0.8),
+                  ThemeHelper.getPrimaryColor(context).withValues(alpha: 0.7),
+                  ThemeHelper.getPrimaryColor(context).withValues(alpha: 0.5),
                 ],
               ),
               borderRadius: BorderRadius.circular(12),
@@ -421,7 +363,7 @@ class _DepartmentHeadScreenState extends State<DepartmentHeadScreen> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: ThemeHelper.getPrimaryColor(context).withValues(alpha: 0.1),
+              color: ThemeHelper.getPrimaryColor(context).withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
@@ -448,6 +390,65 @@ class _DepartmentHeadScreenState extends State<DepartmentHeadScreen> {
       'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'
     ];
     return weekdays[weekday - 1];
+  }
+
+  Widget _buildSearchBar() {
+    return Container(
+      decoration: BoxDecoration(
+        color: ThemeHelper.getCardColor(context),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: ThemeHelper.getCardColor(context).withValues(alpha: 0.3),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: TextField(
+        controller: _searchController,
+        onChanged: _filterGroups,
+        decoration: InputDecoration(
+          hintText: 'Поиск групп...',
+          hintStyle: GoogleFonts.inter(
+            color: ThemeHelper.getMutedForeground(context),
+            fontSize: 16,
+          ),
+          prefixIcon: Icon(
+            Icons.search,
+            color: ThemeHelper.getMutedForeground(context),
+          ),
+          border: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          filled: true,
+          fillColor: Colors.transparent,
+        ),
+        style: GoogleFonts.inter(
+          color: ThemeHelper.getForegroundColor(context),
+          fontSize: 16,
+        ),
+      ),
+    );
+  }
+
+  void _filterGroups(String query) {
+    setState(() {
+      if (query.isEmpty) {
+        _filteredGroups = [..._allGroups.where((group) => !_submittedGroups.contains(group)), ..._submittedGroups];
+      } else {
+        final allFiltered = _allGroups.where((group) {
+          return group.name.toLowerCase().contains(query.toLowerCase()) ||
+                 (_curatorNames[group.id]?.toLowerCase().contains(query.toLowerCase()) ?? false);
+        }).toList();
+        
+        final submittedFiltered = allFiltered.where((group) => _submittedGroups.contains(group)).toList();
+        final pendingFiltered = allFiltered.where((group) => !_submittedGroups.contains(group)).toList();
+        
+        _filteredGroups = [...pendingFiltered, ...submittedFiltered];
+      }
+    });
   }
 
   Widget _buildStatsOverview() {
@@ -492,7 +493,6 @@ class _DepartmentHeadScreenState extends State<DepartmentHeadScreen> {
       decoration: BoxDecoration(
         color: ThemeHelper.getCardColor(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ThemeHelper.getBorderColor(context).withValues(alpha: 0.5)),
         boxShadow: [
           BoxShadow(
             color: ThemeHelper.getCardColor(context).withValues(alpha: 0.3),
@@ -532,67 +532,6 @@ class _DepartmentHeadScreenState extends State<DepartmentHeadScreen> {
     );
   }
 
-  Widget _buildSearchBar() {
-    return Container(
-      decoration: BoxDecoration(
-        color: ThemeHelper.getCardColor(context),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ThemeHelper.getBorderColor(context).withValues(alpha: 0.5)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: TextField(
-              onChanged: _filterGroups,
-              decoration: InputDecoration(
-                hintText: 'Поиск группы...',
-                hintStyle: GoogleFonts.inter(
-                  color: ThemeHelper.getMutedForeground(context),
-                ),
-                prefixIcon: Icon(
-                  Icons.search,
-                  color: ThemeHelper.getMutedForeground(context),
-                ),
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              ),
-              style: GoogleFonts.inter(
-                color: ThemeHelper.getForegroundColor(context),
-              ),
-            ),
-          ),
-          Container(
-            width: 1,
-            height: 40,
-            color: ThemeHelper.getBorderColor(context).withValues(alpha: 0.3),
-          ),
-          Expanded(
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: _selectedFilter,
-                onChanged: (value) => _updateFilter(value!),
-                isExpanded: true,
-                items: const [
-                  DropdownMenuItem(value: 'all', child: Text('Все группы')),
-                  DropdownMenuItem(value: 'submitted', child: Text('Сдано')),
-                  DropdownMenuItem(value: 'pending', child: Text('Ожидает')),
-                ],
-                style: GoogleFonts.inter(
-                  color: ThemeHelper.getForegroundColor(context),
-                ),
-                icon: Icon(
-                  Icons.filter_list,
-                  color: ThemeHelper.getMutedForeground(context),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildGroupsList() {
     if (_filteredGroups.isEmpty) {
       return Container(
@@ -601,7 +540,6 @@ class _DepartmentHeadScreenState extends State<DepartmentHeadScreen> {
         decoration: BoxDecoration(
           color: ThemeHelper.getCardColor(context),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ThemeHelper.getBorderColor(context).withValues(alpha: 0.5)),
         ),
         child: Column(
           children: [
@@ -647,12 +585,6 @@ class _DepartmentHeadScreenState extends State<DepartmentHeadScreen> {
       decoration: BoxDecoration(
         color: ThemeHelper.getCardColor(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isSubmitted 
-              ? ThemeHelper.getSuccess(context).withValues(alpha: 0.3)
-              : ThemeHelper.getDestructive(context).withValues(alpha: 0.3),
-          width: 1,
-        ),
         boxShadow: [
           BoxShadow(
             color: ThemeHelper.getCardColor(context).withValues(alpha: 0.3),

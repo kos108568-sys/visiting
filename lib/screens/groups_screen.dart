@@ -245,7 +245,6 @@ class _GroupsScreenState extends State<GroupsScreen> {
             ThemeHelper.getPrimaryColor(context).withOpacity(0.02),
           ],
         ),
-        border: Border.all(color: ThemeHelper.getBorderColor(context).withOpacity(0.5)),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(

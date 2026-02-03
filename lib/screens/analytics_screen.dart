@@ -26,6 +26,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   List<Map<String, dynamic>> _reportData = [];
   List<Map<String, dynamic>> _reportHistory = [];
   bool _isLoading = false;
+  List<Group> _cachedGroups = [];
+  bool _groupsLoaded = false;
   
   String _selectedPeriod = 'week';
   DateTime? _customStartDate;
@@ -35,6 +37,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   void initState() {
     super.initState();
     _loadReportHistory();
+    _preloadGroups();
+  }
+  
+  Future<void> _preloadGroups() async {
+    try {
+      final groups = await _groupService.getCuratorGroups().first;
+      if (mounted) {
+        setState(() {
+          _cachedGroups = groups;
+          _groupsLoaded = true;
+        });
+      }
+    } catch (e) {
+      print('Error preloading groups: $e');
+    }
   }
   
   Future<void> _loadReportHistory() async {
@@ -98,14 +115,17 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           return;
       }
       
-      final attendances = await _attendanceService.getAttendanceForDateRange(
+      final studentsFuture = _groupService.getGroupStudents(_selectedGroup!.id).first;
+      final students = await studentsFuture;
+      
+      // Параллельная загрузка данных посещаемости для оптимизации
+      final attendancesFuture = _attendanceService.getAttendanceForDateRange(
         _selectedGroup!.id,
         startDate,
         endDate,
       );
       
-      final studentsStream = _groupService.getGroupStudents(_selectedGroup!.id);
-      final students = await studentsStream.first;
+      final attendances = await attendancesFuture;
       final reportData = <Map<String, dynamic>>[];
       
       for (final student in students) {
@@ -345,7 +365,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ThemeHelper.getPrimaryColor(context).withValues(alpha: 0.05),
           ],
         ),
-        border: Border.all(color: ThemeHelper.getBorderColor(context).withValues(alpha: 0.5)),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -418,7 +437,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       decoration: BoxDecoration(
         color: ThemeHelper.getCardColor(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: ThemeHelper.getBorderColor(context).withValues(alpha: 0.5)),
         boxShadow: [
           BoxShadow(
             color: ThemeHelper.getCardColor(context).withValues(alpha: 0.3),
@@ -453,14 +471,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        StreamBuilder<List<Group>>(
-          stream: _groupService.getCuratorGroups(),
+        FutureBuilder<List<Group>>(
+          future: _groupsLoaded ? Future.value(_cachedGroups) : _groupService.getCuratorGroups().first,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
+            if (snapshot.connectionState == ConnectionState.waiting && !_groupsLoaded) {
               return _buildSelectInput('Загрузка...', Icons.keyboard_arrow_down);
             }
             
-            final groups = snapshot.data ?? [];
+            final groups = snapshot.data ?? _cachedGroups;
             
             if (groups.isEmpty) {
               return _buildSelectInput('Нет доступных групп', Icons.keyboard_arrow_down);
@@ -485,10 +503,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: ThemeHelper.getInputColor(context),
-        border: Border.all(
-          color: ThemeHelper.getBorderColor(context),
-          width: 1,
-        ),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -578,10 +592,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           decoration: BoxDecoration(
             color: ThemeHelper.getInputColor(context),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: ThemeHelper.getBorderColor(context),
-              width: 1,
-            ),
           ),
           child: Row(
             children: [
@@ -672,10 +682,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
           color: ThemeHelper.getInputColor(context),
-          border: Border.all(
-            color: ThemeHelper.getBorderColor(context),
-            width: 1,
-          ),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -724,9 +730,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               : null,
           color: isEnabled ? null : ThemeHelper.getCardColor(context),
           borderRadius: BorderRadius.circular(16),
-          border: isEnabled 
-              ? null 
-              : Border.all(color: ThemeHelper.getBorderColor(context)),
           boxShadow: isEnabled
               ? [
                   BoxShadow(
@@ -794,7 +797,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         decoration: BoxDecoration(
           color: ThemeHelper.getCardColor(context),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ThemeHelper.getBorderColor(context).withValues(alpha: 0.5)),
           boxShadow: [
             BoxShadow(
               color: ThemeHelper.getCardColor(context).withValues(alpha: 0.3),

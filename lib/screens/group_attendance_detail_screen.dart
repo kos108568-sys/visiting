@@ -137,6 +137,11 @@ class _GroupAttendanceDetailScreenState extends State<GroupAttendanceDetailScree
   }
 
   Widget _buildDateHeader() {
+    // Считаем только отсутствующих студентов
+    final absentCount = _getAbsentCount();
+    final presentCount = _getPresentCount();
+    final totalCount = _students.length;
+    
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -157,7 +162,7 @@ class _GroupAttendanceDetailScreenState extends State<GroupAttendanceDetailScree
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Посещаемость за',
+            'Отсутствующие студенты',
             style: GoogleFonts.inter(
               fontSize: 14,
               color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.7),
@@ -175,13 +180,31 @@ class _GroupAttendanceDetailScreenState extends State<GroupAttendanceDetailScree
           const SizedBox(height: 12),
           Row(
             children: [
-              _buildStatChip('Всего', _students.length.toString(), Colors.blue),
+              _buildStatChip('Всего', totalCount.toString(), Colors.blue),
               const SizedBox(width: 8),
-              _buildStatChip('Присутствуют', _getPresentCount().toString(), Colors.green),
+              _buildStatChip('Присутствуют', presentCount.toString(), Colors.green),
               const SizedBox(width: 8),
-              _buildStatChip('Отсутствуют', _getAbsentCount().toString(), Colors.orange),
+              _buildStatChip('Отсутствуют', absentCount.toString(), Colors.orange),
             ],
           ),
+          if (absentCount > 0) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.orange.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'Показаны только отсутствующие ($absentCount из $totalCount)',
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  color: Colors.orange,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -219,23 +242,49 @@ class _GroupAttendanceDetailScreenState extends State<GroupAttendanceDetailScree
   }
 
   Widget _buildStudentsList() {
-    if (_students.isEmpty) {
+    // Фильтруем только отсутствующих студентов
+    final absentStudents = _students.where((student) {
+      final status = _attendanceStatus[student.id] ?? AttendanceStatus.present;
+      return status == AttendanceStatus.absent || status == AttendanceStatus.validReason;
+    }).toList();
+
+    if (absentStudents.isEmpty) {
       return Center(
-        child: Text(
-          'Студенты не найдены',
-          style: GoogleFonts.inter(
-            color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.6),
-            fontSize: 16,
-          ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.check_circle,
+              size: 64,
+              color: Colors.green.withOpacity(0.6),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Все студенты присутствуют',
+              style: GoogleFonts.inter(
+                color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.6),
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Отсутствующих нет',
+              style: GoogleFonts.inter(
+                color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.4),
+                fontSize: 14,
+              ),
+            ),
+          ],
         ),
       );
     }
 
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      itemCount: _students.length,
+      itemCount: absentStudents.length,
       itemBuilder: (context, index) {
-        final student = _students[index];
+        final student = absentStudents[index];
         final status = _attendanceStatus[student.id] ?? AttendanceStatus.present;
         final reason = _absenceReasons[student.id] ?? '';
 

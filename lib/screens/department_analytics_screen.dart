@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import '../utils/theme_helper.dart';
 import '../widgets/department_bottom_navigation.dart';
 import '../services/group_service.dart';
@@ -61,6 +62,91 @@ class _DepartmentAnalyticsScreenState extends State<DepartmentAnalyticsScreen> {
         throw Exception('Отделение не найдено');
       }
 
+      print('🚀 Загружаем аналитику через Cloud Function...');
+      print('🏢 Department ID: $departmentId');
+      print('📅 Period: $_selectedPeriod');
+
+      // 🚀 БЫСТРЫЙ ЗАПРОС К CLOUD FUNCTION
+      print('🔧 Initializing Firebase Functions...');
+      final functions = FirebaseFunctions.instance;
+      print('✅ Firebase Functions initialized');
+      
+      print('📞 Creating callable function...');
+      final callable = functions.httpsCallable('getDepartmentAnalyticsFull');
+      print('✅ Callable function created');
+      
+      print('📦 Calling function with params...');
+      final result = await callable.call({
+        'departmentId': departmentId,
+        'period': _selectedPeriod,
+      });
+      print('✅ Function call completed successfully');
+
+      final data = Map<String, dynamic>.from(result.data as Map);
+
+      print('✅ Данные получены!');
+      print('📊 Средняя посещаемость: ${data['averageAttendance']}%');
+      print('⏰ Всего пропущено часов: ${data['totalMissedHours']}');
+      print('👥 Топ групп: ${(data['topGroups'] as List).length}');
+
+      // Конвертируем данные в тот же формат что ожидает фронт
+      final groups = (data['groups'] as List)
+          .map((group) => Group.fromFirestore(Map<String, dynamic>.from(group), group['id']))
+          .toList();
+
+      final groupStudents = <String, List<Student>>{};
+      final groupStudentsData = Map<String, dynamic>.from(data['groupStudents'] as Map);
+      
+      groupStudentsData.forEach((groupId, studentsData) {
+        final students = (studentsData as List)
+            .map((student) => Student(
+                  id: student['id'],
+                  name: student['name'],
+                  groupId: student['groupId'],
+                  photoUrl: student['photoUrl'],
+                  createdAt: student['createdAt'] != null 
+                      ? DateTime.parse(student['createdAt'])
+                      : DateTime.now(),
+                ))
+            .toList();
+        groupStudents[groupId] = students;
+      });
+
+      if (mounted) {
+        setState(() {
+          _groups = groups;
+          _groupStudents = groupStudents;
+          _averageAttendance = (data['averageAttendance'] as num).toDouble();
+          _totalMissedHours = data['totalMissedHours'] as int;
+          _topGroups = (data['topGroups'] as List)
+              .map((group) => Map<String, dynamic>.from(group))
+              .toList();
+          _isLoading = false;
+        });
+      }
+
+    } catch (e) {
+      print('❌ Ошибка загрузки через Cloud Function: $e');
+      print('📋 Stack trace: ${StackTrace.current}');
+      
+      // Fallback на старый метод если функция недоступна
+      print('🔄 Используем fallback на старый метод...');
+      await _loadAnalyticsDataOldWay();
+    }
+  }
+
+  // Старый метод как fallback
+  Future<void> _loadAnalyticsDataOldWay() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+
+      final userDoc = await _firestore.collection('users').doc(user.uid).get();
+      final userData = userDoc.data();
+      final departmentId = userData?['departmentId'] as String?;
+
+      if (departmentId == null) return;
+
       final groups = await _departmentService.getDepartmentGroups(departmentId);
 
       final Map<String, List<Student>> groupStudents = {};
@@ -84,6 +170,7 @@ class _DepartmentAnalyticsScreenState extends State<DepartmentAnalyticsScreen> {
       }
 
     } catch (e) {
+      print('❌ Ошибка старого метода: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -480,7 +567,7 @@ class _DepartmentAnalyticsScreenState extends State<DepartmentAnalyticsScreen> {
     return Container(
       height: 48,
       decoration: BoxDecoration(
-        color: ThemeHelper.getCardColor(context),
+        color: ThemeHelper.getCardColor(context).withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -515,7 +602,7 @@ class _DepartmentAnalyticsScreenState extends State<DepartmentAnalyticsScreen> {
           height: 40,
           margin: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: isActive ? ThemeHelper.getPrimaryColor(context) : Colors.transparent,
+            color: isActive ? ThemeHelper.getPrimaryColor(context).withValues(alpha: 0.5) : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Center(
@@ -551,10 +638,11 @@ class _DepartmentAnalyticsScreenState extends State<DepartmentAnalyticsScreen> {
           iconColor: ThemeHelper.getPrimaryColor(context),
         ),
         _buildSummaryCard(
-          label: 'Пропущено часов',
+          label: 'Пропущено дней',
           value: '$_totalMissedHours',
           icon: Icons.schedule,
           iconColor: Colors.orange,
+          onTap: () => _showMissedDaysDialog(),
         ),
         _buildSummaryCard(
           label: 'Всего групп',
@@ -577,66 +665,65 @@ class _DepartmentAnalyticsScreenState extends State<DepartmentAnalyticsScreen> {
     required String value,
     required IconData icon,
     required Color iconColor,
+    VoidCallback? onTap,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: ThemeHelper.getCardColor(context),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  icon,
-                  color: iconColor,
-                  size: 18,
-                ),
-              ),
-              const Spacer(),
-              Icon(
-                Icons.trending_up,
-                color: Colors.green,
-                size: 14,
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: GoogleFonts.inter(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: ThemeHelper.getForegroundColor(context),
-              height: 1.1,
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: ThemeHelper.getCardColor(context),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: ThemeHelper.getMutedForeground(context),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: iconColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: iconColor,
+                    size: 18,
+                  ),
+                ),
+                const Spacer(),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 10),
+            Text(
+              value,
+              style: GoogleFonts.inter(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: ThemeHelper.getForegroundColor(context),
+                height: 1.1,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: ThemeHelper.getMutedForeground(context),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -774,8 +861,8 @@ class _DepartmentAnalyticsScreenState extends State<DepartmentAnalyticsScreen> {
             return _buildRatingItem(
               groupData['name'],
               '${groupData['attendance'].toStringAsFixed(0)}%',
-              _getAttendanceColor(groupData['attendance']),
-              groupData['attendance'] / 100,
+              _getAttendanceColor(groupData['attendance'].toDouble()),
+              groupData['attendance'].toDouble() / 100,
             );
           }).toList(),
         ],
@@ -784,49 +871,370 @@ class _DepartmentAnalyticsScreenState extends State<DepartmentAnalyticsScreen> {
   }
 
   Widget _buildRatingItem(String groupName, String percentage, Color color, double fillWidth) {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              groupName,
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: ThemeHelper.getForegroundColor(context),
-              ),
-            ),
-            Text(
-              percentage,
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Container(
-          height: 5,
-          decoration: BoxDecoration(
-            color: ThemeHelper.getInputColor(context),
-            borderRadius: BorderRadius.circular(3),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: ThemeHelper.getCardColor(context),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: ThemeHelper.getCardColor(context).withValues(alpha: 0.2),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
           ),
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: fillWidth,
-            child: Container(
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(3),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              // Название группы
+              Expanded(
+                child: Text(
+                  groupName,
+                  style: GoogleFonts.inter(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: ThemeHelper.getForegroundColor(context),
+                  ),
+                ),
               ),
+              // Процент с иконкой
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.trending_up,
+                      color: color,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      percentage,
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Прогресс-бар showing недостача до 100%
+          Container(
+            height: 8,
+            decoration: BoxDecoration(
+              color: ThemeHelper.getInputColor(context).withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Stack(
+              children: [
+                // Фон 100%
+                FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: 1.0,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: ThemeHelper.getInputColor(context).withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                // Недостача (пустое пространство)
+                FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: fillWidth,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-      ],
+        ],
+      ),
     );
+  }
+
+  void _showMissedDaysDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: ThemeHelper.getCardColor(context),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Container(
+          width: MediaQuery.of(context).size.width * 0.9,
+          height: MediaQuery.of(context).size.height * 0.8,
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              // Заголовок
+              Row(
+                children: [
+                  Icon(
+                    Icons.schedule,
+                    color: Colors.orange,
+                    size: 24,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Студенты с пропусками',
+                          style: GoogleFonts.inter(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: ThemeHelper.getForegroundColor(context),
+                          ),
+                        ),
+                        Text(
+                          'За текущий период',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: ThemeHelper.getMutedForeground(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: Icon(
+                      Icons.close,
+                      color: ThemeHelper.getMutedForeground(context),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              
+              // Список студентов
+              Expanded(
+                child: FutureBuilder<List<Map<String, dynamic>>>(
+                  future: _getStudentsWithMissedDays(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return Center(
+                        child: CircularProgressIndicator(
+                          color: ThemeHelper.getPrimaryColor(context),
+                        ),
+                      );
+                    }
+                    
+                    if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.check_circle,
+                              size: 64,
+                              color: Colors.green.withOpacity(0.6),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'Нет студентов с пропусками',
+                              style: GoogleFonts.inter(
+                                fontSize: 16,
+                                color: ThemeHelper.getMutedForeground(context),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'За текущий период',
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                color: ThemeHelper.getMutedForeground(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                    
+                    final students = snapshot.data!;
+                    
+                    return Column(
+                      children: [
+                        // Информационная панель
+                        if (students.length >= 20)
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            margin: const EdgeInsets.only(bottom: 16),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'Показаны топ-20 студентов с наибольшим количеством пропусков',
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                color: Colors.blue,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        
+                        // Список студентов
+                        Expanded(
+                          child: ListView.builder(
+                            itemCount: students.length,
+                            itemBuilder: (context, index) {
+                              final student = students[index];
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 12),
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: ThemeHelper.getInputColor(context),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  children: [
+                                    // Номер в топе
+                                    Container(
+                                      width: 24,
+                                      height: 24,
+                                      decoration: BoxDecoration(
+                                        color: index < 3 ? Colors.orange : Colors.grey.withOpacity(0.3),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          '${index + 1}',
+                                          style: GoogleFonts.inter(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            student['name'],
+                                            style: GoogleFonts.inter(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                              color: ThemeHelper.getForegroundColor(context),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            student['groupName'],
+                                            style: GoogleFonts.inter(
+                                              fontSize: 14,
+                                              color: ThemeHelper.getMutedForeground(context),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: Colors.orange.withOpacity(0.1),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        '${student['missedDays']} дн.',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.orange,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> _getStudentsWithMissedDays() async {
+    List<Map<String, dynamic>> studentsWithMissedDays = [];
+    
+    try {
+      print('🚀 Загружаем студентов с пропусками через кэшированные данные...');
+      print('📊 Всего топ-групп: ${_topGroups.length}');
+      
+      // Используем уже загруженные данные из Cloud Function
+      for (var groupData in _topGroups) {
+        print('🔍 Проверяем группу: ${groupData['name']}');
+        print('📋 Структура groupData: ${groupData.keys.toList()}');
+        
+        if (groupData['attendanceData'] != null) {
+          final attendanceData = groupData['attendanceData'] as List;
+          print('📋 Данных посещаемости в группе: ${attendanceData.length}');
+          
+          for (var studentData in attendanceData) {
+            print('🔍 Структура studentData: ${studentData.keys.toList()}');
+            print('👤 Студент: ${studentData['name'] ?? 'NO_NAME'}, пропусков: ${studentData['missedDays'] ?? 'NO_MISSED'}');
+            
+            // Защита от null значений
+            final missedDays = studentData['missedDays'] as int? ?? 0;
+            final studentName = studentData['name'] as String? ?? 'Неизвестный студент';
+            
+            if (missedDays > 0) {
+              studentsWithMissedDays.add({
+                'name': studentName,
+                'groupName': groupData['name'],
+                'missedDays': missedDays,
+                'totalDays': studentData['totalDays'] ?? 0,
+                'presentDays': studentData['presentDays'] ?? 0,
+                'studentId': studentData['studentId'] ?? 'unknown',
+              });
+              print('✅ Добавлен студент с пропусками: $studentName');
+            }
+          }
+        } else {
+          print('⚠️ Нет данных attendanceData для группы ${groupData['name']}');
+          print('📋 Доступные поля: ${groupData.keys.toList()}');
+        }
+      }
+      
+      // Сортируем по количеству пропусков (убывание)
+      studentsWithMissedDays.sort((a, b) => b['missedDays'].compareTo(a['missedDays']));
+      
+      print('✅ Загрузка завершена. Найдено студентов с пропусками: ${studentsWithMissedDays.length}');
+      
+      return studentsWithMissedDays;
+      
+    } catch (e) {
+      print('❌ Ошибка загрузки студентов с пропусками: $e');
+      return [];
+    }
   }
 }

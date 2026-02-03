@@ -23,18 +23,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _confirmPasswordController = TextEditingController();
   
   int _currentRole = 1; // 0 - куратор, 1 - заведующий
-  String _selectedDepartment = 'Информационные технологии';
+  String _selectedDepartment = 'Информационных технологий';
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _isLoading = false;
 
   final List<String> _departments = [
-    'Информационные технологии',
-    'Экономика и управление',
-    'Инженерные технологии',
-    'Гуманитарные науки',
-    'Естественные науки',
-    'Искусство и дизайн',
+    'Информационных технологий',
+    'Экономики и управления',
+    'Инженерных технологий',
+    'Гуманитарных наук',
+    'Естественных наук',
+    'Искусства и дизайна',
   ];
 
   @override

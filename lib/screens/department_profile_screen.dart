@@ -13,6 +13,7 @@ import '../services/department_service.dart';
 import '../services/theme_service.dart';
 import '../models/group.dart';
 import '../widgets/department_bottom_navigation.dart';
+import '../widgets/migration_widget.dart';
 
 class DepartmentProfileScreen extends StatefulWidget {
   const DepartmentProfileScreen({super.key});
@@ -63,9 +64,11 @@ class _DepartmentProfileScreenState extends State<DepartmentProfileScreen> with 
   Future<void> _loadUserData() async {
     if (_user == null) return;
     
-    setState(() {
-      _isLoading = true;
-    });
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+      });
+    }
     
     try {
       // Получаем информацию о пользователе
@@ -103,9 +106,11 @@ class _DepartmentProfileScreenState extends State<DepartmentProfileScreen> with 
     } catch (e) {
       print('Error loading user data: $e');
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -113,9 +118,11 @@ class _DepartmentProfileScreenState extends State<DepartmentProfileScreen> with 
     try {
       final ref = FirebaseStorage.instance.ref().child('profile_images/${_user!.uid}');
       final url = await ref.getDownloadURL();
-      setState(() {
-        _profileImageUrl = url;
-      });
+      if (mounted) {
+        setState(() {
+          _profileImageUrl = url;
+        });
+      }
     } catch (e) {
       // Фото не найдено, это нормально
     }
@@ -194,7 +201,9 @@ class _DepartmentProfileScreenState extends State<DepartmentProfileScreen> with 
     return GestureDetector(
       onTap: () {
         Navigator.pop(context);
-        onTap();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          onTap();
+        });
       },
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -229,31 +238,39 @@ class _DepartmentProfileScreenState extends State<DepartmentProfileScreen> with 
     try {
       final XFile? image = await _imagePicker.pickImage(source: source);
       if (image != null) {
-        setState(() {
-          _isUploading = true;
-        });
+        if (mounted) {
+          setState(() {
+            _isUploading = true;
+          });
+        }
         
         final ref = FirebaseStorage.instance.ref().child('profile_images/${_user!.uid}');
         await ref.putFile(File(image.path));
         final url = await ref.getDownloadURL();
         
-        setState(() {
-          _profileImageUrl = url;
-          _isUploading = false;
-        });
+        if (mounted) {
+          setState(() {
+            _profileImageUrl = url;
+            _isUploading = false;
+          });
+        }
       }
     } catch (e) {
       print('Error picking image: $e');
-      setState(() {
-        _isUploading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isUploading = false;
+        });
+      }
     }
   }
 
   void _onNavTap(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+    if (mounted) {
+      setState(() {
+        _selectedIndex = index;
+      });
+    }
     switch (index) {
       case 0:
         Navigator.pushReplacementNamed(context, '/department_head');
@@ -793,6 +810,14 @@ class _DepartmentProfileScreenState extends State<DepartmentProfileScreen> with 
               ),
               _buildModernDivider(),
               _buildModernSettingsItem(
+                icon: Icons.cloud_upload,
+                title: 'Миграция БД',
+                subtitle: 'Обновить архитектуру Firestore',
+                color: Colors.blue,
+                onTap: _showMigrationDialog,
+              ),
+              _buildModernDivider(),
+              _buildModernSettingsItem(
                 icon: Icons.security,
                 title: 'Безопасность',
                 subtitle: 'Изменить пароль',
@@ -1054,7 +1079,9 @@ class _DepartmentProfileScreenState extends State<DepartmentProfileScreen> with 
               onChanged: (value) {
                 ThemeService.setThemeMode(value!);
                 Navigator.pop(context);
-                setState(() {});
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() {});
+                });
               },
             ),
             RadioListTile(
@@ -1064,7 +1091,9 @@ class _DepartmentProfileScreenState extends State<DepartmentProfileScreen> with 
               onChanged: (value) {
                 ThemeService.setThemeMode(value!);
                 Navigator.pop(context);
-                setState(() {});
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() {});
+                });
               },
             ),
             RadioListTile(
@@ -1074,7 +1103,9 @@ class _DepartmentProfileScreenState extends State<DepartmentProfileScreen> with 
               onChanged: (value) {
                 ThemeService.setThemeMode(value!);
                 Navigator.pop(context);
-                setState(() {});
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() {});
+                });
               },
             ),
           ],
@@ -1147,6 +1178,76 @@ class _DepartmentProfileScreenState extends State<DepartmentProfileScreen> with 
               Navigator.pushReplacementNamed(context, '/login');
             },
             child: Text('Выйти'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showMigrationDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(Icons.cloud_upload, color: Colors.blue),
+            SizedBox(width: 12),
+            Text('Миграция архитектуры'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Это обновит структуру базы данных для улучшения производительности.',
+              style: GoogleFonts.inter(fontSize: 14),
+            ),
+            SizedBox(height: 12),
+            Container(
+              padding: EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.blue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Что будет сделано:', style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
+                  SizedBox(height: 8),
+                  Text('✅ Создание коллекций статистики', style: GoogleFonts.inter(fontSize: 12)),
+                  Text('✅ Оптимизация запросов аналитики', style: GoogleFonts.inter(fontSize: 12)),
+                  Text('✅ Сохранение всех существующих данных', style: GoogleFonts.inter(fontSize: 12)),
+                ],
+              ),
+            ),
+            SizedBox(height: 12),
+            Text(
+              'Процесс может занять несколько минут. Все данные будут сохранены.',
+              style: GoogleFonts.inter(fontSize: 12, color: Colors.orange),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Отмена'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => MigrationWidget(),
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.blue,
+              foregroundColor: Colors.white,
+            ),
+            child: Text('Начать миграцию'),
           ),
         ],
       ),

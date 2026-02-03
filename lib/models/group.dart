@@ -20,12 +20,24 @@ class Group {
   });
 
   factory Group.fromFirestore(Map<String, dynamic> data, String documentId) {
+    DateTime? createdAt;
+    
+    if (data['createdAt'] == null) {
+      createdAt = DateTime.now();
+    } else if (data['createdAt'] is Timestamp) {
+      createdAt = (data['createdAt'] as Timestamp).toDate();
+    } else if (data['createdAt'] is String) {
+      createdAt = DateTime.parse(data['createdAt']);
+    } else {
+      createdAt = DateTime.now();
+    }
+    
     return Group(
       id: documentId,
       name: data['name'] ?? '',
       description: data['description'] ?? '',
       curatorId: data['curatorId'] ?? '',
-      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      createdAt: createdAt,
       studentCount: data['studentCount'] ?? 0,
       department: data['department'] ?? '',
     );

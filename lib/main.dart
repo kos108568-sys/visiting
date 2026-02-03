@@ -21,6 +21,7 @@ import 'screens/analytics_screen.dart';
 import 'screens/department_analytics_screen.dart';
 import 'screens/department_reports_screen.dart';
 import 'screens/department_profile_screen.dart';
+import 'widgets/migration_widget.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -119,6 +120,7 @@ class _MyAppState extends State<MyApp> {
       builder: (context, themeMode, child) {
         return MaterialApp(
           title: 'Visiting',
+          debugShowCheckedModeBanner: false,
           theme: ThemeService.getLightTheme(),
           darkTheme: ThemeService.getDarkTheme(),
           themeMode: themeMode,
@@ -137,6 +139,7 @@ class _MyAppState extends State<MyApp> {
             '/department_analytics': (context) => const DepartmentAnalyticsScreen(),
             '/department_reports': (context) => const DepartmentReportsScreen(),
             '/department_profile': (context) => const DepartmentProfileScreen(),
+            '/migration': (context) => const MigrationWidget(),
           },
         );
       },
@@ -174,25 +177,35 @@ class _AuthWrapperState extends State<AuthWrapper> {
       
       if (mounted) {
         if (!onboardingCompleted) {
-          Navigator.of(context).pushReplacementNamed('/onboarding');
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              Navigator.of(context).pushReplacementNamed('/onboarding');
+            }
+          });
         } else {
           // Навигация в зависимости от роли
-          switch (role) {
-            case 'department_head':
-              Navigator.of(context).pushReplacementNamed('/department_head');
-              break;
-            case 'curator':
-            default:
-              Navigator.of(context).pushReplacementNamed('/dashboard');
-              break;
-          }
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              switch (role) {
+                case 'department_head':
+                  Navigator.of(context).pushReplacementNamed('/department_head');
+                  break;
+                case 'curator':
+                default:
+                  Navigator.of(context).pushReplacementNamed('/dashboard');
+                  break;
+              }
+            }
+          });
         }
       }
     } else {
       // Пользователь не авторизован, перенаправляем на логин
-      if (mounted) {
-        Navigator.of(context).pushReplacementNamed('/login');
-      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).pushReplacementNamed('/login');
+        }
+      });
     }
   }
 

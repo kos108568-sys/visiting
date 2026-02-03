@@ -1439,9 +1439,9 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
 
   Future<void> _createGroupAsync() async {
     try {
-      print('Starting group creation with batch processing...');
+      print('Starting group creation - GROUP ONLY MODE...');
       
-      // Создаем группу
+      // Создаем только группу без студентов
       final groupId = await _groupService.createGroup(
         name: _nameController.text.trim(),
         description: '${_selectedDepartment}, ${_selectedCourse}',
@@ -1450,94 +1450,16 @@ class _AddGroupScreenState extends State<AddGroupScreen> {
       
       print('Group created successfully with ID: $groupId');
       
-      // Фильтруем студентов с непустыми именами
-      final validStudents = _students.where((s) => s.name.trim().isNotEmpty).toList();
-      
-      if (validStudents.isEmpty) {
-        print('No students to add');
-        
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Группа создана без студентов'),
-              backgroundColor: ThemeHelper.getSuccess(context),
-            ),
-          );
-          Navigator.of(context).pop();
-        }
-        return;
-      }
-      
-      print('Processing ${validStudents.length} students in batches...');
-      
-      // Разбиваем на пакеты по 3 студента
-      const batchSize = 3;
-      int successCount = 0;
-      int failCount = 0;
-      
-      for (int i = 0; i < validStudents.length; i += batchSize) {
-        final end = (i + batchSize < validStudents.length) ? i + batchSize : validStudents.length;
-        final batch = validStudents.sublist(i, end);
-        
-        print('Processing batch ${i ~/ batchSize + 1}: ${batch.length} students');
-        
-        // Добавляем пакет студентов
-        for (int j = 0; j < batch.length; j++) {
-          final student = batch[j];
-          final studentName = student.name.trim();
-          
-          try {
-            print('Adding student ${i + j + 1}: $studentName');
-            await _groupService.addStudentToGroupWithPhoto(groupId, studentName, null);
-            successCount++;
-            print('Successfully added student: $studentName');
-            
-            // Небольшая задержка между студентами
-            await Future.delayed(Duration(milliseconds: 200));
-            
-          } catch (e) {
-            failCount++;
-            print('Failed to add student $studentName: $e');
-            // Продолжаем с другим студентом
-          }
-        }
-        
-        // Задержка между пакетами для стабилизации
-        if (i + batchSize < validStudents.length) {
-          print('Delay between batches...');
-          await Future.delayed(Duration(milliseconds: 500));
-        }
-      }
-      
-      print('All students processed. Success: $successCount, Failed: $failCount');
-      
-      // Обновляем количество студентов в группе ОДИН РАЗ в конце
-      try {
-        print('Updating final student count for group $groupId...');
-        await _groupService.updateStudentCount(groupId);
-        print('Final student count updated successfully');
-      } catch (e) {
-        print('Error updating final student count: $e');
-      }
-      
+      // СРАЗУ завершаем без студентов
       if (mounted) {
         setState(() {
           _isLoading = false;
         });
-        String message = 'Группа "${_nameController.text.trim()}" создана\n';
-        message += 'Студентов добавлено: $successCount';
-        if (failCount > 0) {
-          message += ' (ошибок: $failCount)';
-        }
-        
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(message),
-            backgroundColor: failCount > 0 ? Colors.orange : ThemeHelper.getSuccess(context),
-            duration: Duration(seconds: 4),
+            content: Text('Группа "${_nameController.text.trim()}" создана\nДля добавления студентов используйте кнопку на карточке группы'),
+            backgroundColor: ThemeHelper.getSuccess(context),
+            duration: Duration(seconds: 5),
           ),
         );
         Navigator.of(context).pop();

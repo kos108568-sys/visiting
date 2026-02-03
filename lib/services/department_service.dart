@@ -7,42 +7,23 @@ class DepartmentService {
   /// Получить все группы отделения
   Future<List<Group>> getDepartmentGroups(String departmentId) async {
     try {
-      // Сначала пробуем найти по departmentId, если не найдено - по department
+      // Сначала пробуем найти по departmentId
       var groupsSnapshot = await _firestore
           .collection('groups')
           .where('departmentId', isEqualTo: departmentId)
           .get();
       
-      // Если по departmentId ничего не найдено, ищем по названию отдела (с разными вариантами)
+      // Если по departmentId ничего не найдено, ищем по прямому названию
       if (groupsSnapshot.docs.isEmpty) {
         print('Групп по departmentId не найдено, ищем по department...');
         
-        // Получаем название отдела из departmentId
-        String department = departmentId.replaceAll('dept_', '');
+        groupsSnapshot = await _firestore
+            .collection('groups')
+            .where('department', isEqualTo: 'Информационных технологий')
+            .get();
         
-        // Пробуем разные варианты названия отдела
-        final departmentVariants = [
-          department,
-          department.replaceAll('ых', 'ых'),
-          department.replaceAll('ых', 'их'),
-          department.replaceAll('Информационные технологии', 'Информационных технологий'),
-          department.replaceAll('Информационных технологий', 'Информационные технологии'),
-          department.replaceAll('_', ' '), // Заменяем подчеркивания на пробелы
-          'Информационных технологий', // Прямое название из БД
-          'Информационные технологии', // Альтернативное название
-        ];
-        
-        for (String deptVariant in departmentVariants) {
-          print('Пробуем вариант: "$deptVariant"');
-          groupsSnapshot = await _firestore
-              .collection('groups')
-              .where('department', isEqualTo: deptVariant)
-              .get();
-          
-          if (groupsSnapshot.docs.isNotEmpty) {
-            print('Найдено групп: ${groupsSnapshot.docs.length} для варианта: "$deptVariant"');
-            break;
-          }
+        if (groupsSnapshot.docs.isNotEmpty) {
+          print('Найдено групп: ${groupsSnapshot.docs.length} для "Информационных технологий"');
         }
       }
       
